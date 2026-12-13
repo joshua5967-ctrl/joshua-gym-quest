@@ -465,6 +465,35 @@
   .timer-dock.mode-exercise .timer-mode-badge { background: rgba(245,158,11,0.18); color: #fcd34d; }
   .t-btn.ex-btn { border-color: rgba(245,158,11,0.35); color: #fde68a; }
   body { padding-bottom: 136px; }
+  header.collapsed { display: none !important; }
+  .float-menu-pill {
+    position: fixed; top: 8px; right: 10px; z-index: 65;
+    display: none; align-items: center; gap: 5px;
+    background: rgba(15, 23, 42, 0.92); color: #e2e8f0;
+    border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 999px;
+    padding: 6px 12px; font-size: 0.74rem; font-weight: 800;
+    backdrop-filter: blur(8px); box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+    cursor: pointer;
+  }
+  .float-menu-pill.show { display: inline-flex; }
+  .alarm-banner {
+    display: none; width: 100%; margin-bottom: 8px;
+    padding: 9px 12px; border-radius: 12px;
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #fff; font-weight: 800; font-size: 0.84rem;
+    align-items: center; justify-content: space-between; gap: 8px;
+    animation: alarmPulse 0.9s ease-in-out infinite;
+  }
+  .alarm-banner.show { display: flex; }
+  .alarm-banner.mode-ex { background: linear-gradient(135deg, #d97706, #f59e0b); color: #0f172a; }
+  @keyframes alarmPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16,185,129,0.55); }
+    50% { transform: scale(1.015); box-shadow: 0 0 18px 2px rgba(16,185,129,0.75); }
+  }
+  .alarm-dismiss-btn {
+    background: rgba(15,23,42,0.88); color: #fff; border: none;
+    border-radius: 8px; padding: 6px 12px; font-size: 0.76rem; font-weight: 800; cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -479,9 +508,11 @@
       <button class="icon-btn" id="installBtn" onclick="triggerInstall()">📲 App</button>
       <button class="icon-btn" onclick="openCheckin()">⚖️ Check-In</button>
       <button class="icon-btn" onclick="openSettings()">⚙️ Sync</button>
+      <button class="icon-btn" onclick="toggleHeader(true)" title="Hide header">▲</button>
     </div>
   </div>
 </header>
+<button class="float-menu-pill" id="floatMenuPill" onclick="toggleHeader(false)">☰ Menu</button>
 
 <div class="toast" id="toast">Saved!</div>
 
@@ -516,6 +547,10 @@
 
 <!-- Dual-Mode Rest Timer Dock (Between Sets & Between Exercises) -->
 <div class="timer-dock" id="timerDock">
+  <div class="alarm-banner" id="alarmBanner">
+    <span id="alarmBannerText">🔔 TIME'S UP — CONTINUE WORKOUT!</span>
+    <button class="alarm-dismiss-btn" onclick="dismissAlarm()">Let's Go! ✓</button>
+  </div>
   <div class="timer-inner" style="flex-wrap:wrap;">
     <div style="min-width:130px; flex:1;">
       <div class="timer-mode-badge" id="timerModeBadge">SET REST • READY</div>
@@ -531,6 +566,7 @@
       <button class="t-btn ex-btn" onclick="startTimer(150,'exercise','Next Exercise (2:30)')">Next Ex 2:30</button>
       <button class="t-btn ex-btn" onclick="startTimer(180,'exercise','Next Exercise (3:00)')">3:00</button>
       <button class="t-btn" onclick="addTimer(15)">+15s</button>
+      <button class="t-btn" id="notifToggleBtn" onclick="enableNotifications()">🔔 Alert</button>
       <button class="t-btn" onclick="stopTimer()" style="color:#fca5a5;">Stop</button>
     </div>
   </div>
@@ -978,47 +1014,199 @@ async function syncPending() {
   showToast(`Synced ${items.length - state.pendingSync.length} entries to Google Sheet!`);
 }
 
-// Dual-Mode Rest Timer (Between Sets & Between Exercises)
-let timerInt = null, timerSec = 0, timerTotal = 0, timerMode = 'set';
+// Collapsible Header Toggle
+function toggleHeader(hide) {
+  const hdr = document.querySelector("header");
+  const pill = document.getElementById("floatMenuPill");
+  if (!hdr || !pill) return;
+  hdr.classList.toggle("collapsed", !!hide);
+  pill.classList.toggle("show", !!hide);
+  try { localStorage.setItem("joshua_gym_header_hidden", hide ? "1" : "0"); } catch (e) {}
+}
+try {
+  if (localStorage.getItem("joshua_gym_header_hidden") === "1") toggleHeader(true);
+} catch (e) {}
+
+// Dual-Mode Rest Timer (Wall-Clock Accurate + Loud Alarm & Phone Notification)
+let timerInt = null, timerSec = 0, timerTotal = 0, timerMode = 'set', timerEndAt = 0, timerLabel = '';
+let alarmRepeatInt = null, alarmRepeatCount = 0;
+let sharedAudioCtx = null;
+
+function unlockAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!sharedAudioCtx) sharedAudioCtx = new AC();
+    if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+  } catch (e) {}
+}
+
+function updateNotifBtn() {
+  const btn = document.getElementById("notifToggleBtn");
+  if (!btn) return;
+  if (!("Notification" in window)) { btn.style.display = "none"; return; }
+  if (Notification.permission === "granted") {
+    btn.textContent = "🔔 On";
+    btn.style.borderColor = "rgba(34,197,94,0.5)";
+    btn.style.color = "#86efac";
+  } else if (Notification.permission === "denied") {
+    btn.textContent = "🔕 Blocked";
+  } else {
+    btn.textContent = "🔔 Alert";
+  }
+}
+
+async function enableNotifications() {
+  unlockAudio();
+  if (!("Notification" in window)) { showToast("Sound & vibration alarm active!"); return; }
+  if (Notification.permission === "granted") {
+    playAlarmChime();
+    showToast("🔔 Alarm & phone notifications are ON!");
+    return;
+  }
+  try {
+    const res = await Notification.requestPermission();
+    updateNotifBtn();
+    if (res === "granted") {
+      playAlarmChime();
+      showToast("🔔 Phone rest notifications enabled!");
+    } else {
+      showToast("In-app sound & vibration alarm will still play.");
+    }
+  } catch (e) {}
+}
+
+function playAlarmChime() {
+  try {
+    unlockAudio();
+    if (!sharedAudioCtx) return;
+    const now = sharedAudioCtx.currentTime;
+    const notes = timerMode === 'exercise' ? [784, 988, 1175, 1568] : [880, 1175, 1568];
+    notes.forEach((freq, i) => {
+      const osc = sharedAudioCtx.createOscillator();
+      const gain = sharedAudioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.16);
+      gain.gain.setValueAtTime(0.001, now + i * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.45, now + i * 0.16 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.28);
+      osc.connect(gain);
+      gain.connect(sharedAudioCtx.destination);
+      osc.start(now + i * 0.16);
+      osc.stop(now + i * 0.16 + 0.30);
+    });
+  } catch (e) {}
+}
+
+function fireSystemNotification(title, body) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then((reg) => {
+        if (reg && reg.showNotification) {
+          reg.showNotification(title, {
+            body, icon: "icon-192.png", badge: "icon-192.png",
+            vibrate: [300, 120, 300, 120, 450], tag: "gym-rest-alarm", renotify: true
+          });
+        } else {
+          new Notification(title, { body, icon: "icon-192.png" });
+        }
+      }).catch(() => { try { new Notification(title, { body, icon: "icon-192.png" }); } catch (e) {} });
+    } else {
+      new Notification(title, { body, icon: "icon-192.png" });
+    }
+  } catch (e) {}
+}
+
+function triggerRestAlarm() {
+  dismissAlarm(false);
+  playAlarmChime();
+  if (navigator.vibrate) navigator.vibrate(timerMode === 'exercise' ? [350, 120, 350, 120, 500] : [300, 120, 300, 120, 400]);
+
+  const title = timerMode === 'exercise' ? "🔄 Exercise Rest Complete!" : "⏱ Set Rest Complete!";
+  const body = timerLabel ? ("Time to go: " + timerLabel) : "Time's up — continue your workout!";
+  fireSystemNotification(title, body);
+
+  const banner = document.getElementById("alarmBanner");
+  const bannerTxt = document.getElementById("alarmBannerText");
+  if (banner && bannerTxt) {
+    banner.classList.toggle("mode-ex", timerMode === 'exercise');
+    bannerTxt.textContent = "🔔 " + (timerMode === 'exercise' ? "NEXT EXERCISE — " : "TIME'S UP — ") + (timerLabel || "CONTINUE WORKOUT!");
+    banner.classList.add("show");
+  }
+
+  // Repeat chime up to 2 more times (every 3s) until dismissed
+  alarmRepeatCount = 0;
+  alarmRepeatInt = setInterval(() => {
+    alarmRepeatCount++;
+    if (alarmRepeatCount >= 3) { clearInterval(alarmRepeatInt); alarmRepeatInt = null; return; }
+    playAlarmChime();
+    if (navigator.vibrate) navigator.vibrate([250, 100, 250]);
+  }, 3000);
+}
+
+function dismissAlarm(hideBanner = true) {
+  if (alarmRepeatInt) { clearInterval(alarmRepeatInt); alarmRepeatInt = null; }
+  if (hideBanner) {
+    const banner = document.getElementById("alarmBanner");
+    if (banner) banner.classList.remove("show");
+  }
+}
+
 function startTimer(sec, mode = 'set', hintText = '') {
+  unlockAudio();
+  dismissAlarm(true);
   clearInterval(timerInt);
   timerSec = sec;
   timerTotal = sec;
   timerMode = mode;
+  timerLabel = hintText || (mode === 'exercise' ? "Start next exercise" : "Start next set");
+  timerEndAt = Date.now() + sec * 1000;
+
   const dock = document.getElementById("timerDock");
   const badge = document.getElementById("timerModeBadge");
   const hint = document.getElementById("timerHint");
   dock.classList.toggle("mode-exercise", mode === 'exercise');
   badge.textContent = mode === 'exercise' ? "🔄 BETWEEN-EXERCISES REST" : "⏱ BETWEEN-SETS REST";
-  hint.textContent = hintText || (mode === 'exercise' ? "Recover & set up next station" : "Rest before next set");
+  hint.textContent = timerLabel;
   updateTimerUI();
+
   timerInt = setInterval(() => {
-    timerSec--;
+    const rem = Math.ceil((timerEndAt - Date.now()) / 1000);
+    timerSec = Math.max(0, rem);
     updateTimerUI();
     if (timerSec <= 0) {
       clearInterval(timerInt);
-      beep();
-      if (navigator.vibrate) navigator.vibrate(timerMode === 'exercise' ? [250, 100, 250, 100, 250] : [200, 100, 200]);
-      badge.textContent = timerMode === 'exercise' ? "✅ START NEXT EXERCISE!" : "✅ READY FOR NEXT SET!";
+      timerInt = null;
+      badge.textContent = timerMode === 'exercise' ? "▶ START NEXT EXERCISE!" : "✅ READY FOR NEXT SET!";
       showToast(timerMode === 'exercise' ? "🔄 Transition complete — start next exercise!" : "⏰ Rest complete — ready for next set!");
+      triggerRestAlarm();
     }
-  }, 1000);
+  }, 400);
 }
+
 function addTimer(delta) {
-  if (timerSec <= 0) { startTimer(delta, timerMode); return; }
-  timerSec += delta;
+  unlockAudio();
+  if (timerSec <= 0 || !timerInt) { startTimer(delta, timerMode, timerLabel); return; }
+  timerEndAt += delta * 1000;
+  timerSec = Math.ceil((timerEndAt - Date.now()) / 1000);
   timerTotal = Math.max(timerTotal, timerSec);
   updateTimerUI();
 }
+
 function stopTimer() {
   clearInterval(timerInt);
+  timerInt = null;
+  dismissAlarm(true);
   timerSec = 0;
   timerTotal = 0;
+  timerEndAt = 0;
   document.getElementById("timerModeBadge").textContent = "SET REST • READY";
   document.getElementById("timerHint").textContent = "Auto-starts on Log Set";
   document.getElementById("timerDock").classList.remove("mode-exercise");
   updateTimerUI();
 }
+
 function updateTimerUI() {
   const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
   const s = String(timerSec % 60).padStart(2, "0");
@@ -1027,7 +1215,7 @@ function updateTimerUI() {
   const bar = document.getElementById("timerBar");
   if (bar) bar.style.width = pct + "%";
 }
-
+updateNotifBtn();
 // PWA Mobile Install & Service Worker
 let deferredPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => {
