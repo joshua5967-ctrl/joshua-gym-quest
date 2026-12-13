@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/svg+xml" href="icon.svg" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<meta name="theme-color" content="#0f172a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Gym Quest" />
 <title>Joshua Gym Quest — Adaptive Full-Body Recomp</title>
 <style>
   :root {
@@ -448,6 +455,16 @@
   .anim-lat { transform-origin: 40px 30px; animation: latRaise 2.6s ease-in-out infinite; }
   .anim-hinge { transform-origin: 38px 46px; animation: hinge 3s ease-in-out infinite; }
   .anim-pulse { transform-origin: 40px 40px; animation: pulseRing 2s ease-in-out infinite; }
+
+  .timer-bar-bg { width: 100%; height: 4px; background: rgba(148,163,184,0.2); border-radius: 999px; overflow: hidden; margin-top: 5px; }
+  .timer-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.35s linear; }
+  .timer-dock.mode-exercise { border-top-color: rgba(245, 158, 11, 0.55); }
+  .timer-dock.mode-exercise .timer-display { color: var(--amber); }
+  .timer-dock.mode-exercise .timer-bar-fill { background: var(--amber); }
+  .timer-mode-badge { display: inline-block; font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(56,189,248,0.16); color: #7dd3fc; margin-bottom: 2px; }
+  .timer-dock.mode-exercise .timer-mode-badge { background: rgba(245,158,11,0.18); color: #fcd34d; }
+  .t-btn.ex-btn { border-color: rgba(245,158,11,0.35); color: #fde68a; }
+  body { padding-bottom: 136px; }
 </style>
 </head>
 <body>
@@ -459,6 +476,7 @@
       <p>Full-Body Recomp · Joint-Friendly · kg Adaptive</p>
     </div>
     <div style="display:flex; gap:6px;">
+      <button class="icon-btn" id="installBtn" onclick="triggerInstall()">📲 App</button>
       <button class="icon-btn" onclick="openCheckin()">⚖️ Check-In</button>
       <button class="icon-btn" onclick="openSettings()">⚙️ Sync</button>
     </div>
@@ -496,18 +514,40 @@
   </div>
 </div>
 
-<!-- Rest Timer Dock -->
-<div class="timer-dock">
-  <div class="timer-inner">
-    <div>
-      <div style="font-size:0.68rem; color:var(--muted); font-weight:700;">REST TIMER</div>
-      <div class="timer-display" id="timerDisplay">00:00</div>
+<!-- Dual-Mode Rest Timer Dock (Between Sets & Between Exercises) -->
+<div class="timer-dock" id="timerDock">
+  <div class="timer-inner" style="flex-wrap:wrap;">
+    <div style="min-width:130px; flex:1;">
+      <div class="timer-mode-badge" id="timerModeBadge">SET REST • READY</div>
+      <div style="display:flex; align-items:baseline; gap:8px;">
+        <div class="timer-display" id="timerDisplay">00:00</div>
+        <span id="timerHint" style="font-size:0.7rem; color:var(--muted);">Auto-starts on Log Set</span>
+      </div>
+      <div class="timer-bar-bg"><div class="timer-bar-fill" id="timerBar"></div></div>
     </div>
-    <div class="timer-btns">
-      <button class="t-btn" onclick="startTimer(60)">60s</button>
-      <button class="t-btn" onclick="startTimer(90)">90s</button>
-      <button class="t-btn" onclick="startTimer(120)">120s</button>
+    <div class="timer-btns" style="flex-wrap:wrap; justify-content:flex-end;">
+      <button class="t-btn" onclick="startTimer(60,'set','Set Rest (60s)')">Set 60s</button>
+      <button class="t-btn" onclick="startTimer(90,'set','Set Rest (90s)')">Set 90s</button>
+      <button class="t-btn ex-btn" onclick="startTimer(150,'exercise','Next Exercise (2:30)')">Next Ex 2:30</button>
+      <button class="t-btn ex-btn" onclick="startTimer(180,'exercise','Next Exercise (3:00)')">3:00</button>
+      <button class="t-btn" onclick="addTimer(15)">+15s</button>
       <button class="t-btn" onclick="stopTimer()" style="color:#fca5a5;">Stop</button>
+    </div>
+  </div>
+</div>
+
+<!-- Install Mobile App Modal -->
+<div class="modal-bg" id="installModal">
+  <div class="modal">
+    <h3>📲 Install Joshua Gym Quest on Your Phone</h3>
+    <p>Run this as a full-screen mobile app on your home screen with offline backup and live Google Sheet sync.</p>
+    <div style="font-size:0.8rem; color:#cbd5e1; line-height:1.55; margin-bottom:12px;">
+      <div style="margin-bottom:8px;"><strong>Android (Chrome):</strong> Tap the <strong>Install Now</strong> button below (or Chrome menu <strong>⋮ → Install app / Add to Home screen</strong>).</div>
+      <div><strong>iPhone (Safari):</strong> Tap the <strong>Share</strong> icon (square with up-arrow) → scroll down and tap <strong>Add to Home Screen</strong> → tap <strong>Add</strong>.</div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-primary" id="nativeInstallBtn" style="display:none;" onclick="runNativeInstall()">📲 Install Now</button>
+      <button class="icon-btn" onclick="closeModal('installModal')">Close</button>
     </div>
   </div>
 </div>
@@ -656,6 +696,20 @@ const GAS_SCRIPT = `function doPost(e) {
     ]);
   }
   return ContentService.createTextOutput(JSON.stringify({status:'ok'})).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  function readTab(n) {
+    var s = ss.getSheetByName(n); if (!s) return [];
+    var v = s.getDataRange().getValues(); if (v.length < 2) return [];
+    var h = v[0];
+    return v.slice(1).filter(function(r){ return r.join('') !== ''; }).map(function(r){
+      var o = {}; h.forEach(function(k,i){ o[k] = r[i]; }); return o;
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify({
+    workoutLog: readTab('Workout_Log'), bodyCheckIn: readTab('Body_CheckIn')
+  })).setMimeType(ContentService.MimeType.JSON);
 }`;
 
 let state = JSON.parse(localStorage.getItem("joshua_gym_state_v1") || "null") || {
@@ -849,8 +903,25 @@ function logSet(exId, exerciseName) {
   sendOrQueue(payload);
   saveState();
   renderDay();
-  startTimer(90);
-  showToast(`Logged Set ${setNum}: ${kg} kg × ${reps} — 90s rest started`);
+
+  // Smart Dual-Mode Auto-Rest: Between Sets vs Between Exercises
+  const dayObj = PROGRAM.days.find(d => d.id === state.activeDay);
+  const exIdx = dayObj ? dayObj.exercises.findIndex(x => x.id === exId) : -1;
+  const exObj = exIdx >= 0 ? dayObj.exercises[exIdx] : null;
+  const jointCare = document.getElementById("jointCareToggle").checked;
+  const targetSets = exObj ? (jointCare ? Math.max(2, exObj.sets - 1) : exObj.sets) : 3;
+
+  if (setNum >= targetSets) {
+    const nextEx = (dayObj && exIdx >= 0 && exIdx + 1 < dayObj.exercises.length) ? dayObj.exercises[exIdx + 1] : null;
+    const label = nextEx ? `Move to ${nextEx.id}: ${nextEx.name.slice(0,22)}` : `Done! Move to Cardio Finisher`;
+    startTimer(150, 'exercise', label);
+    showToast(`Finished ${exId} (${setNum}/${targetSets}) — 2:30 exercise rest started`);
+  } else {
+    const isAccessory = exObj && exObj.repMin >= 12;
+    const setSec = isAccessory ? 60 : 90;
+    startTimer(setSec, 'set', `Next: ${exId} Set ${setNum + 1} of ${targetSets}`);
+    showToast(`Logged Set ${setNum}: ${kg} kg × ${reps} — ${setSec}s set rest started`);
+  }
 }
 
 function completeSession() {
@@ -907,11 +978,19 @@ async function syncPending() {
   showToast(`Synced ${items.length - state.pendingSync.length} entries to Google Sheet!`);
 }
 
-// Rest Timer
-let timerInt = null, timerSec = 0;
-function startTimer(sec) {
+// Dual-Mode Rest Timer (Between Sets & Between Exercises)
+let timerInt = null, timerSec = 0, timerTotal = 0, timerMode = 'set';
+function startTimer(sec, mode = 'set', hintText = '') {
   clearInterval(timerInt);
   timerSec = sec;
+  timerTotal = sec;
+  timerMode = mode;
+  const dock = document.getElementById("timerDock");
+  const badge = document.getElementById("timerModeBadge");
+  const hint = document.getElementById("timerHint");
+  dock.classList.toggle("mode-exercise", mode === 'exercise');
+  badge.textContent = mode === 'exercise' ? "🔄 BETWEEN-EXERCISES REST" : "⏱ BETWEEN-SETS REST";
+  hint.textContent = hintText || (mode === 'exercise' ? "Recover & set up next station" : "Rest before next set");
   updateTimerUI();
   timerInt = setInterval(() => {
     timerSec--;
@@ -919,16 +998,62 @@ function startTimer(sec) {
     if (timerSec <= 0) {
       clearInterval(timerInt);
       beep();
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-      showToast("⏰ Rest complete — ready for next set!");
+      if (navigator.vibrate) navigator.vibrate(timerMode === 'exercise' ? [250, 100, 250, 100, 250] : [200, 100, 200]);
+      badge.textContent = timerMode === 'exercise' ? "✅ START NEXT EXERCISE!" : "✅ READY FOR NEXT SET!";
+      showToast(timerMode === 'exercise' ? "🔄 Transition complete — start next exercise!" : "⏰ Rest complete — ready for next set!");
     }
   }, 1000);
 }
-function stopTimer() { clearInterval(timerInt); timerSec = 0; updateTimerUI(); }
+function addTimer(delta) {
+  if (timerSec <= 0) { startTimer(delta, timerMode); return; }
+  timerSec += delta;
+  timerTotal = Math.max(timerTotal, timerSec);
+  updateTimerUI();
+}
+function stopTimer() {
+  clearInterval(timerInt);
+  timerSec = 0;
+  timerTotal = 0;
+  document.getElementById("timerModeBadge").textContent = "SET REST • READY";
+  document.getElementById("timerHint").textContent = "Auto-starts on Log Set";
+  document.getElementById("timerDock").classList.remove("mode-exercise");
+  updateTimerUI();
+}
 function updateTimerUI() {
   const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
   const s = String(timerSec % 60).padStart(2, "0");
   document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+  const pct = timerTotal > 0 ? Math.max(0, Math.min(100, ((timerTotal - timerSec) / timerTotal) * 100)) : 0;
+  const bar = document.getElementById("timerBar");
+  if (bar) bar.style.width = pct + "%";
+}
+
+// PWA Mobile Install & Service Worker
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const nb = document.getElementById("nativeInstallBtn");
+  if (nb) nb.style.display = "block";
+});
+function triggerInstall() {
+  if (deferredPrompt) {
+    runNativeInstall();
+  } else {
+    document.getElementById("installModal").classList.add("open");
+  }
+}
+async function runNativeInstall() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  closeModal("installModal");
+}
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
 }
 function beep() {
   try {
