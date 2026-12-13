@@ -542,7 +542,7 @@
     <p style="margin:0 0 12px; font-size:0.78rem; color:var(--muted);">
       Completing saves your weekly session count, updates next week's adaptive kg targets, and syncs all sets to your Google Sheet.
     </p>
-    <button class="btn-primary" style="width:100%;" onclick="completeSession()">✅ Complete Session & Update Adaptive Targets</button>
+    <button id="completeSessionBtn" class="btn-primary" style="width:100%;" onclick="completeSession()">✅ Complete Session & Update Adaptive Targets</button>
   </div>
 </div>
 
@@ -753,6 +753,7 @@ let state = JSON.parse(localStorage.getItem("joshua_gym_state_v1") || "null") ||
   activeDay: "Day A",
   weekNum: 1,
   sessionsThisWeek: 0,
+  completedDates: {},
   swaps: {},
   history: {}, // exId -> { lastKg, lastReps, lastRpe, lastJoint }
   todayLogs: {}, // date -> { exId: [ {kg, reps, rpe, joint} ] }
@@ -760,8 +761,21 @@ let state = JSON.parse(localStorage.getItem("joshua_gym_state_v1") || "null") ||
   webhookUrl: ""
 };
 
-const todayStr = new Date().toISOString().slice(0, 10);
+const todayStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+if (!state.todayLogs) state.todayLogs = {};
 if (!state.todayLogs[todayStr]) state.todayLogs[todayStr] = {};
+if (!state.completedDates) state.completedDates = {};
+
+// One-time repair for accidental multiple Complete Session taps on 2026-12-13
+if (!state.v4SessionFixApplied) {
+  if (Object.keys(state.completedDates).length === 0 && (state.weekNum > 1 || state.sessionsThisWeek > 1 || (todayStr === "2026-12-13" && (state.sessionsThisWeek >= 1 || state.weekNum > 1)))) {
+    state.weekNum = 1;
+    state.sessionsThisWeek = 1;
+    state.completedDates[todayStr] = true;
+  }
+  state.v4SessionFixApplied = true;
+  localStorage.setItem("joshua_gym_state_v1", JSON.stringify(state));
+}
 
 function saveState() {
   localStorage.setItem("joshua_gym_state_v1", JSON.stringify(state));
@@ -961,14 +975,44 @@ function logSet(exId, exerciseName) {
   }
 }
 
+function updateCompleteBtn() {
+  const btn = document.getElementById("completeSessionBtn");
+  if (!btn) return;
+  const doneToday = !!(state.completedDates && state.completedDates[todayStr]);
+  if (doneToday) {
+    btn.disabled = true;
+    btn.textContent = "\uD83D\uDD12 Session Completed Today (1/day Lock)";
+    btn.style.opacity = "0.65";
+    btn.style.cursor = "not-allowed";
+    btn.style.background = "#1e293b";
+    btn.style.color = "#86efac";
+    btn.style.border = "1px solid #22c55e";
+  } else {
+    btn.disabled = false;
+    btn.textContent = "\u2705 Complete Session & Update Adaptive Targets";
+    btn.style.opacity = "";
+    btn.style.cursor = "";
+    btn.style.background = "";
+    btn.style.color = "";
+    btn.style.border = "";
+  }
+}
+
 function completeSession() {
+  if (!state.completedDates) state.completedDates = {};
+  if (state.completedDates[todayStr]) {
+    showToast("\uD83D\uDD12 Already completed today's session (locked to 1x/day).");
+    updateCompleteBtn();
+    return;
+  }
+  state.completedDates[todayStr] = true;
   state.sessionsThisWeek = (state.sessionsThisWeek || 0) + 1;
   if (state.sessionsThisWeek >= 4) {
     state.weekNum += 1;
     state.sessionsThisWeek = 0;
-    showToast(`🏆 Week complete! Advanced to Week ${state.weekNum}`);
+    showToast(`\uD83C\uDF89 Week complete! Advanced to Week ${state.weekNum}`);
   } else {
-    showToast(`✅ Session saved (${state.sessionsThisWeek}/4 this week)!`);
+    showToast(`\u2705 Session saved (${state.sessionsThisWeek}/4 this week)! Locked until tomorrow.`);
   }
   saveState();
   renderDay();
@@ -984,6 +1028,7 @@ function updateKpis() {
   document.getElementById("kpiSync").textContent = state.webhookUrl ? (state.pendingSync.length ? `Queue (${state.pendingSync.length})` : "Connected") : "Local";
   const pc = document.getElementById("pendingCount");
   if (pc) pc.textContent = state.pendingSync.length;
+  updateCompleteBtn();
 }
 
 async function sendOrQueue(payload) {
