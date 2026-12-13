@@ -1140,21 +1140,132 @@ function doGet() {
       reader.readAsText(file);
     });
 
+    function syncFromQuestLocalStorage(silent) {
+      let changed = false;
+      try {
+        const questRaw = localStorage.getItem('joshua_gym_state_v1');
+        if (!questRaw) return false;
+        const q = JSON.parse(questRaw);
+        if (!q || typeof q !== 'object') return false;
+
+        if (!state.webhookUrl && q.webhookUrl) {
+          state.webhookUrl = q.webhookUrl;
+          changed = true;
+        }
+
+        const setKey = r => `${String(r.date || '').slice(0,10)}|${r.exId}|${Number(r.setNum) || 1}|${Number(r.weightKg) || 0}|${Number(r.reps) || 0}`;
+        const existingSets = new Set(state.workoutLog.map(setKey));
+        const ciKey = c => `${String(c.date || '').slice(0,10)}|${c.bodyweight || ''}|${c.waist || ''}|${Number(c.cardioMins) || 0}|${c.cardioType || ''}`;
+        const existingCis = new Set(state.bodyCheckIn.map(ciKey));
+
+        // 1. Import full payloads from Quest pendingSync (sets & check-ins)
+        if (Array.isArray(q.pendingSync)) {
+          q.pendingSync.forEach(item => {
+            if (!item || typeof item !== 'object') return;
+            if (item.type === 'set') {
+              const exMeta = EXERCISES.find(x => x.id === item.exId);
+              const row = {
+                type: 'set',
+                date: String(item.date || todayISO()).slice(0, 10),
+                week: item.week || ('Week ' + (q.weekNum || 1)),
+                day: item.day || (exMeta ? exMeta.day : 'Day A'),
+                exId: item.exId || '',
+                exercise: item.exercise || (exMeta ? exMeta.name : item.exId),
+                setNum: Number(item.setNum) || 1,
+                weightKg: Number(item.weightKg) || 0,
+                reps: Number(item.reps) || 0,
+                rpe: Number(item.rpe) || 8,
+                jointFeel: item.jointFeel || 'Good',
+                tempoNote: item.tempoNote || '3-1-1',
+                notes: item.notes || ''
+              };
+              const k = setKey(row);
+              if (!existingSets.has(k)) {
+                state.workoutLog.push(row);
+                existingSets.add(k);
+                changed = true;
+              }
+            } else if (item.type === 'checkin') {
+              const ci = {
+                type: 'checkin',
+                date: String(item.date || todayISO()).slice(0, 10),
+                bodyweight: item.bodyweight ?? '',
+                waist: item.waist ?? '',
+                energy: item.energy || 4,
+                jointReadiness: item.jointReadiness || 'Good',
+                cardioMins: Number(item.cardioMins) || 0,
+                cardioType: item.cardioType || 'Incline Walk',
+                notes: item.notes || ''
+              };
+              const k = ciKey(ci);
+              if (!existingCis.has(k)) {
+                state.bodyCheckIn.push(ci);
+                existingCis.add(k);
+                changed = true;
+              }
+            }
+          });
+        }
+
+        // 2. Also import from Quest todayLogs (covers sets already synced or logged locally)
+        if (q.todayLogs && typeof q.todayLogs === 'object') {
+          Object.entries(q.todayLogs).forEach(([dateStr, dayMap]) => {
+            if (!dayMap || typeof dayMap !== 'object') return;
+            Object.entries(dayMap).forEach(([exId, arr]) => {
+              if (!Array.isArray(arr)) return;
+              const exMeta = EXERCISES.find(x => x.id === exId);
+              arr.forEach((s, idx) => {
+                const row = {
+                  type: 'set',
+                  date: String(dateStr).slice(0, 10),
+                  week: 'Week ' + (q.weekNum || 1),
+                  day: exMeta ? exMeta.day : 'Day A',
+                  exId,
+                  exercise: exMeta ? exMeta.name : exId,
+                  setNum: idx + 1,
+                  weightKg: Number(s.kg) || 0,
+                  reps: Number(s.reps) || 0,
+                  rpe: Number(s.rpe) || 8,
+                  jointFeel: s.joint || 'Good',
+                  tempoNote: '3-1-1',
+                  notes: ''
+                };
+                const k = setKey(row);
+                if (!existingSets.has(k)) {
+                  state.workoutLog.push(row);
+                  existingSets.add(k);
+                  changed = true;
+                }
+              });
+            });
+          });
+        }
+
+        if (changed) {
+          saveState();
+          renderAll();
+          if (!silent) showToast('Auto-synced latest Gym Quest session!');
+        }
+      } catch (e) {}
+      return changed;
+    }
+
+    syncFromQuestLocalStorage(true);
     switchTab(state.activeTab || 'Dashboard');
     renderAll();
 
-    // Auto-share Apps Script Webhook URL with Joshua Gym Quest on same origin
-    try {
-      const questRaw = localStorage.getItem('joshua_gym_state_v1');
-      if (questRaw) {
-        const questState = JSON.parse(questRaw);
-        if (!state.webhookUrl && questState && questState.webhookUrl) {
-          state.webhookUrl = questState.webhookUrl;
-          saveState();
-          renderAll();
-        }
+    // Auto-refresh immediately when returning from Gym Quest or when another tab updates localStorage
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'joshua_gym_state_v1' || e.key === STORAGE_KEY) {
+        syncFromQuestLocalStorage(false);
       }
-    } catch (e) {}
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncFromQuestLocalStorage(false);
+      }
+    });
+    window.addEventListener('focus', () => syncFromQuestLocalStorage(true));
 
     // Mirror webhookUrl back to Joshua Gym Quest when saved here
     const origSaveBtn = document.getElementById('btnSaveWebhook');
