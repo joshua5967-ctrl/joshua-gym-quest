@@ -472,6 +472,7 @@
           <input id="webhookUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="min-w-[220px] flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white" />
           <button id="btnSaveWebhook" type="button" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-500">Save URL</button>
         </div>
+        <div id="trackerSyncErrorBox" class="mt-2 hidden rounded-xl border border-rose-500/50 bg-rose-500/15 px-3 py-2 text-xs text-rose-200"></div>
         <div class="mt-2 flex flex-wrap gap-2">
           <button id="btnSyncPending" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700">📤 Sync Pending (<span id="pendingCount">0</span>)</button>
           <button id="btnExportJson" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700">⬇️ Export JSON Backup</button>
@@ -550,26 +551,121 @@
       { id:'D3', day:'Day D', name:'Cable Crunch + Incline Walk Finisher', muscle:'Core & Conditioning', sets:3, repMin:15, repMax:20, startKg:25, stepKg:2.5 }
     ];
 
-    const GAS_CODE = `function doPost(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var data = JSON.parse(e.postData.contents);
-  if (data.type === 'set') {
-    var sh = ss.getSheetByName('Workout_Log');
-    sh.appendRow([
-      new Date(), data.date, data.week, data.day, data.exId, data.exercise,
-      data.setNum, Number(data.weightKg), Number(data.reps),
-      Number(data.weightKg) * Number(data.reps),
-      Number(data.rpe), data.jointFeel, data.tempoNote || '3-1-1', data.notes || ''
-    ]);
-  } else if (data.type === 'checkin') {
-    var sh2 = ss.getSheetByName('Body_CheckIn');
-    sh2.appendRow([
-      new Date(), data.date, data.bodyweight, data.waist, data.energy,
-      data.jointReadiness, Number(data.cardioMins || 0), data.cardioType, data.notes || ''
-    ]);
+    const GAS_CODE = `/** @OnlyCurrentDoc */
+
+function normalizeDateCell_(val) {
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
   }
-  return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
-    .setMimeType(ContentService.MimeType.JSON);
+  return String(val || '').trim().slice(0, 10);
+}
+
+function ensureHeader_(sheet, colIndex, headerName) {
+  var current = String(sheet.getRange(1, colIndex).getValue() || '').trim();
+  if (!current) {
+    sheet.getRange(1, colIndex).setValue(headerName);
+  }
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    var data = JSON.parse(raw);
+
+    if (data.type === 'set') {
+      var sh = ss.getSheetByName('Workout_Log');
+      if (!sh) throw new Error('Workout_Log tab not found');
+
+      ensureHeader_(sh, 15, 'Set_ID');
+
+      var dateStr = String(data.date || '').trim().slice(0, 10);
+      var exId = String(data.exId || '').trim();
+      var setNum = Number(data.setNum) || 1;
+      var setId = String(data.setId || (dateStr + '|' + exId + '|S' + setNum)).trim();
+
+      var lastRow = sh.getLastRow();
+      if (lastRow >= 2) {
+        var existing = sh.getRange(2, 1, lastRow - 1, 15).getValues();
+        for (var i = 0; i < existing.length; i++) {
+          var row = existing[i];
+          var rowSetId = String(row[14] || '').trim();
+          var rowKey = normalizeDateCell_(row[1]) + '|' + String(row[4] || '').trim() + '|S' + String(row[6] || '').trim();
+          if ((rowSetId && rowSetId === setId) || rowKey === (dateStr + '|' + exId + '|S' + setNum)) {
+            return ContentService.createTextOutput(JSON.stringify({
+              status: 'ok',
+              duplicate: true,
+              setId: setId
+            })).setMimeType(ContentService.MimeType.JSON);
+          }
+        }
+      }
+
+      var w = Number(data.weightKg) || 0;
+      var r = Number(data.reps) || 0;
+      sh.appendRow([
+        new Date(), dateStr, data.week || 'Week 1', data.day || '', exId, data.exercise || '',
+        setNum, w, r, w * r,
+        Number(data.rpe) || 8, data.jointFeel || 'Good', data.tempoNote || '3-1-1', data.notes || '',
+        setId
+      ]);
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'ok',
+        duplicate: false,
+        setId: setId
+      })).setMimeType(ContentService.MimeType.JSON);
+
+    } else if (data.type === 'checkin') {
+      var sh2 = ss.getSheetByName('Body_CheckIn');
+      if (!sh2) throw new Error('Body_CheckIn tab not found');
+
+      ensureHeader_(sh2, 10, 'CheckIn_ID');
+
+      var ciDate = String(data.date || '').trim().slice(0, 10);
+      var ciId = String(data.setId || data.checkinId || ('CI|' + ciDate + '|' + (data.bodyweight || '') + '|' + (data.waist || '') + '|' + (data.cardioMins || 0))).trim();
+
+      var lastRow2 = sh2.getLastRow();
+      if (lastRow2 >= 2) {
+        var existing2 = sh2.getRange(2, 1, lastRow2 - 1, 10).getValues();
+        for (var j = 0; j < existing2.length; j++) {
+          var row2 = existing2[j];
+          var rowCiId = String(row2[9] || '').trim();
+          if (rowCiId && rowCiId === ciId) {
+            return ContentService.createTextOutput(JSON.stringify({
+              status: 'ok',
+              duplicate: true,
+              setId: ciId
+            })).setMimeType(ContentService.MimeType.JSON);
+          }
+        }
+      }
+
+      sh2.appendRow([
+        new Date(), ciDate, data.bodyweight, data.waist, data.energy,
+        data.jointReadiness, Number(data.cardioMins || 0), data.cardioType, data.notes || '',
+        ciId
+      ]);
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'ok',
+        duplicate: false,
+        setId: ciId
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      error: 'Unknown payload type: ' + String(data.type || '')
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      error: String(err && err.message ? err.message : err)
+    })).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function doGet() {
@@ -586,12 +682,11 @@ function doGet() {
       return obj;
     });
   }
-  var out = {
+  return ContentService.createTextOutput(JSON.stringify({
+    status: 'ok',
     workoutLog: readTab('Workout_Log'),
     bodyCheckIn: readTab('Body_CheckIn')
-  };
-  return ContentService.createTextOutput(JSON.stringify(out))
-    .setMimeType(ContentService.MimeType.JSON);
+  })).setMimeType(ContentService.MimeType.JSON);
 }`;
 
     const STORAGE_KEY = 'joshua_gym_canvas_v1';
@@ -692,16 +787,52 @@ function doGet() {
       };
     }
 
+    function getQuestSyncSnapshot() {
+      try {
+        const raw = localStorage.getItem('joshua_gym_state_v1');
+        if (!raw) return { pending: 0, error: '', webhookUrl: '' };
+        const q = JSON.parse(raw);
+        return {
+          pending: Array.isArray(q.pendingSync) ? q.pendingSync.length : 0,
+          error: q.lastSyncError || '',
+          webhookUrl: q.webhookUrl || ''
+        };
+      } catch (e) {
+        return { pending: 0, error: '', webhookUrl: '' };
+      }
+    }
+
     function updateSyncPill() {
       const pill = document.getElementById('syncStatusPill');
       const pc = document.getElementById('pendingCount');
-      pc.textContent = String(state.pendingSync.length);
-      if (state.webhookUrl) {
-        pill.textContent = state.pendingSync.length ? `Connected (${state.pendingSync.length} pending)` : 'Connected to Sheet';
-        pill.className = 'rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300';
-      } else {
+      const errBox = document.getElementById('trackerSyncErrorBox');
+      const qSnap = getQuestSyncSnapshot();
+      const totalPending = (Array.isArray(state.pendingSync) ? state.pendingSync.length : 0) + qSnap.pending;
+      const activeUrl = state.webhookUrl || qSnap.webhookUrl;
+      const activeErr = state.lastSyncError || qSnap.error || '';
+
+      if (pc) pc.textContent = String(totalPending);
+      if (errBox) {
+        if (activeErr && totalPending > 0) {
+          errBox.textContent = `Sync failed (${totalPending} pending): ${activeErr}`;
+          errBox.classList.remove('hidden');
+        } else {
+          errBox.classList.add('hidden');
+        }
+      }
+
+      if (!activeUrl) {
         pill.textContent = 'Local Mode';
         pill.className = 'rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-semibold text-slate-300';
+      } else if (activeErr && totalPending > 0) {
+        pill.textContent = `Sync Error (${totalPending} pending)`;
+        pill.className = 'rounded-full border border-rose-500/50 bg-rose-500/20 px-3 py-1 text-xs font-semibold text-rose-300 cursor-pointer';
+      } else if (totalPending > 0) {
+        pill.textContent = `Pending (${totalPending})`;
+        pill.className = 'rounded-full border border-amber-500/50 bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-300 cursor-pointer';
+      } else {
+        pill.textContent = 'Connected to Sheet';
+        pill.className = 'rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300';
       }
     }
 
@@ -911,20 +1042,74 @@ function doGet() {
       if (tabName === 'Body_CheckIn') renderBodyCheckIn();
     }
 
-    async function postToSheet(payload) {
-      if (!state.webhookUrl) {
-        state.pendingSync.push(payload);
+    let _tSyncRunning = false;
+
+    function ensureTrackerSetId(p) {
+      if (!p.setId) {
+        p.setId = p.type === 'checkin'
+          ? `CI|${String(p.date || todayISO()).slice(0,10)}|${p.bodyweight ?? ''}|${p.waist ?? ''}|${Number(p.cardioMins) || 0}|${p.cardioType || ''}`
+          : `${String(p.date || todayISO()).slice(0,10)}|${p.exId}|S${Number(p.setNum) || 1}`;
+      }
+      return p;
+    }
+
+    async function postTrackerConfirmed(url, payload) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow'
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      let data;
+      try { data = await res.json(); } catch (e) { throw new Error('Invalid JSON reply from Apps Script'); }
+      if (!data || data.status !== 'ok') throw new Error((data && data.error) ? data.error : 'Apps Script did not return status ok');
+      return data;
+    }
+
+    async function flushTrackerPending(silent) {
+      if (!state.webhookUrl || _tSyncRunning) return;
+      if (!Array.isArray(state.pendingSync)) state.pendingSync = [];
+      if (!state.pendingSync.length) {
+        state.lastSyncError = '';
         saveState();
         updateSyncPill();
         return;
       }
+      _tSyncRunning = true;
+      let sent = 0;
       try {
-        await fetch(state.webhookUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+        while (state.pendingSync.length > 0) {
+          const item = ensureTrackerSetId(state.pendingSync[0]);
+          await postTrackerConfirmed(state.webhookUrl, item);
+          state.pendingSync.shift();
+          state.lastSyncError = '';
+          sent++;
+          saveState();
+          updateSyncPill();
+        }
+        if (!silent && sent > 0) showToast(`Synced ${sent} pending entries!`);
       } catch (e) {
-        state.pendingSync.push(payload);
+        state.lastSyncError = (e && e.message) ? e.message : String(e);
         saveState();
+        updateSyncPill();
+        showToast(`Sync error (${state.pendingSync.length} pending): ${state.lastSyncError}`, true);
+      } finally {
+        _tSyncRunning = false;
+        updateSyncPill();
       }
+    }
+
+    async function postToSheet(payload) {
+      const item = ensureTrackerSetId(payload);
+      if (!state.pendingSync.some(x => ensureTrackerSetId(x).setId === item.setId)) {
+        state.pendingSync.push(item);
+      }
+      saveState();
       updateSyncPill();
+      if (state.webhookUrl) {
+        await flushTrackerPending(true);
+      }
     }
 
     async function pullFromSheet() {
@@ -1086,19 +1271,35 @@ function doGet() {
         showToast('Save your Apps Script Web App URL first', true);
         return;
       }
-      const items = [...state.pendingSync];
-      state.pendingSync = [];
-      for (const item of items) {
-        try {
-          await fetch(state.webhookUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(item) });
-        } catch (e) {
-          state.pendingSync.push(item);
+      await flushTrackerPending(false);
+      try {
+        const raw = localStorage.getItem('joshua_gym_state_v1');
+        if (raw) {
+          const q = JSON.parse(raw);
+          if (Array.isArray(q.pendingSync) && q.pendingSync.length > 0) {
+            let qSent = 0;
+            while (q.pendingSync.length > 0) {
+              const item = ensureTrackerSetId(q.pendingSync[0]);
+              await postTrackerConfirmed(state.webhookUrl, item);
+              q.pendingSync.shift();
+              q.lastSyncError = '';
+              qSent++;
+              localStorage.setItem('joshua_gym_state_v1', JSON.stringify(q));
+            }
+            if (qSent > 0) showToast(`Synced ${qSent} Gym Quest sets to Sheet!`);
+          }
         }
+      } catch (e) {
+        state.lastSyncError = (e && e.message) ? e.message : String(e);
+        saveState();
+        showToast(`Sync failed: ${state.lastSyncError}`, true);
       }
-      saveState();
       updateSyncPill();
-      showToast(`Synced ${items.length - state.pendingSync.length} pending entries!`);
     });
+
+    document.getElementById('syncStatusPill').addEventListener('click', openSyncModal);
+    window.addEventListener('online', () => { flushTrackerPending(true); updateSyncPill(); });
+    setTimeout(() => { flushTrackerPending(true); updateSyncPill(); }, 900);
 
     document.getElementById('btnCopyGas').addEventListener('click', () => {
       const box = document.getElementById('gasCodeBox');
