@@ -1,0 +1,19 @@
+{
+  "name": "Joshua Gym Quest — Adaptive Recomp",
+  "short_name": "Gym Quest",
+  "description": "Joint-friendly Full-Body Hypertrophy & Fat-Loss Adaptive Tracker in kg",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
