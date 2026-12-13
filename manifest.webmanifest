@@ -1,19 +1,31 @@
 {
-  "name": "Joshua Gym Quest — Adaptive Recomp",
-  "short_name": "Gym Quest",
-  "description": "Joint-friendly Full-Body Hypertrophy & Fat-Loss Adaptive Tracker in kg",
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
-  "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+    "description":  "Full-Body Recomp Workout App — Dual-Mode Rest Timer, kg Adaptive Progression \u0026 Live Sheet Sync",
+    "short_name":  "Gym Quest",
+    "background_color":  "#0b1120",
+    "icons":  [
+                  {
+                      "purpose":  "any maskable",
+                      "type":  "image/png",
+                      "sizes":  "192x192",
+                      "src":  "icon-192.png"
+                  },
+                  {
+                      "purpose":  "any maskable",
+                      "type":  "image/png",
+                      "sizes":  "512x512",
+                      "src":  "icon-512.png"
+                  },
+                  {
+                      "purpose":  "any",
+                      "type":  "image/svg+xml",
+                      "sizes":  "any",
+                      "src":  "icon.svg"
+                  }
+              ],
+    "theme_color":  "#0b1120",
+    "display":  "standalone",
+    "name":  "Joshua Gym Quest",
+    "scope":  "/joshua-gym-quest/",
+    "start_url":  "/joshua-gym-quest/",
+    "orientation":  "portrait"
 }
