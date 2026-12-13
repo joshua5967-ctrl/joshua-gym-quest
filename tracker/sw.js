@@ -1,4 +1,4 @@
-const CACHE_NAME = 'joshua-gym-tracker-v4';
+const CACHE_NAME = 'joshua-gym-tracker-v5';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
