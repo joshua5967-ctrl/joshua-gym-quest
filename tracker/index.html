@@ -49,11 +49,22 @@
       background: #334155;
       border-radius: 999px;
     }
+    header.collapsed { display: none !important; }
+    .float-menu-pill {
+      position: fixed; top: 8px; right: 10px; z-index: 65;
+      display: none; align-items: center; gap: 5px;
+      background: rgba(15, 23, 42, 0.92); color: #e2e8f0;
+      border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 999px;
+      padding: 6px 12px; font-size: 0.74rem; font-weight: 800;
+      backdrop-filter: blur(8px); box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+      cursor: pointer;
+    }
+    .float-menu-pill.show { display: inline-flex; }
   </style>
 </head>
 <body class="min-h-screen pb-16 antialiased">
   <!-- Sticky Header -->
-  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur">
+  <header id="trackerHeader" class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
       <div>
         <div class="flex items-center gap-2">
@@ -68,6 +79,7 @@
         <button id="btnInstallApp" type="button" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">📲 App</button>
         <a href="../" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800">🏋️ Workout</a>
         <button id="btnOpenSync" type="button" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500">⚙️ Apps Script Sync</button>
+        <button id="btnHideHeader" type="button" onclick="toggleTrackerHeader(true)" title="Hide menu" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800">&#9650;</button>
       </div>
     </div>
     <!-- 4-Tab Sheet Switcher -->
@@ -80,6 +92,7 @@
       </nav>
     </div>
   </header>
+  <button id="floatMenuPill" type="button" class="float-menu-pill" onclick="toggleTrackerHeader(false)">&#9776; Menu</button>
 
   <!-- Toast -->
   <div id="toast" class="pointer-events-none fixed left-1/2 top-24 z-50 hidden -translate-x-1/2 rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xl"></div>
@@ -1320,6 +1333,21 @@ function doGet() {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
+
+    function toggleTrackerHeader(hide) {
+      const h = document.getElementById('trackerHeader');
+      const p = document.getElementById('floatMenuPill');
+      if (!h || !p) return;
+      h.classList.toggle('collapsed', !!hide);
+      p.classList.toggle('show', !!hide);
+      try { localStorage.setItem('joshua_tracker_header_hidden', hide ? '1' : '0'); } catch (e) {}
+    }
+    window.toggleTrackerHeader = toggleTrackerHeader;
+    try {
+      if (localStorage.getItem('joshua_tracker_header_hidden') === '1') {
+        toggleTrackerHeader(true);
+      }
+    } catch (e) {}
 
   </script>
 
