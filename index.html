@@ -566,6 +566,7 @@
     <div class="kpi"><div class="val" id="kpiWeek">0 / 4</div><div class="lbl">Week Sessions</div></div>
     <div class="kpi"><div class="val" id="kpiSync">Local</div><div class="lbl">Sheet Sync</div></div>
   </div>
+  <div id="syncErrorBar" style="display:none; margin:0 0 12px; padding:9px 12px; border-radius:12px; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.55); color:#fecaca; font-size:0.78rem; align-items:center; justify-content:space-between; gap:8px;"><span id="syncErrorBarText"></span><button class="icon-btn" style="padding:4px 10px; font-size:0.74rem; white-space:nowrap;" onclick="syncPending(false)">Retry</button></div>
 
   <div class="mode-bar">
     <label>
@@ -672,10 +673,12 @@
       <label>Apps Script Webhook URL</label>
       <input type="url" id="webhookInput" placeholder="https://script.google.com/macros/s/.../exec" />
     </div>
+        <div id="syncErrorBox" style="display:none; margin-bottom:10px; padding:8px 10px; border-radius:10px; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.5); color:#fecaca; font-size:0.76rem; line-height:1.4;"></div>
     <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
       <button class="btn-primary" onclick="saveWebhook()">Save URL</button>
-      <button class="icon-btn" onclick="syncPending()">🔄 Sync Pending (<span id="pendingCount">0</span>)</button>
-      <button class="icon-btn" onclick="exportBackup()">⬇️ Export JSON</button>
+      <button class="icon-btn" onclick="syncPending(false)">&#128260; Sync Pending (<span id="pendingCount">0</span>)</button>
+      <button class="icon-btn" style="border-color:rgba(56,189,248,0.5); color:#7dd3fc;" onclick="resendTodaysSets()">&#128257; Resend Today's Sets</button>
+      <button class="icon-btn" onclick="exportBackup()">&#128190; Export JSON</button>
     </div>
     <p style="margin-bottom:4px;"><strong>Apps Script Code (paste in Extensions → Apps Script → Deploy as Web App):</strong></p>
     <textarea readonly id="gasCode"></textarea>
@@ -762,37 +765,141 @@ const SVG_LIB = {
   "core-cardio": `<svg viewBox="0 0 80 80" width="72" height="72"><rect width="80" height="80" fill="#0b1222"/><circle cx="40" cy="40" r="24" fill="none" stroke="#38bdf8" stroke-width="3" class="anim-pulse"/><path d="M22 42 L33 42 L38 28 L44 52 L49 42 L58 42" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 };
 
-const GAS_SCRIPT = `function doPost(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var data = JSON.parse(e.postData.contents);
-  if (data.type === 'set') {
-    var sh = ss.getSheetByName('Workout_Log');
-    sh.appendRow([
-      new Date(), data.date, data.week, data.day, data.exId, data.exercise,
-      data.setNum, data.weightKg, data.reps, data.weightKg * data.reps,
-      data.rpe, data.jointFeel, data.tempoNote || '3-1-1', data.notes || ''
-    ]);
-  } else if (data.type === 'checkin') {
-    var sh2 = ss.getSheetByName('Body_CheckIn');
-    sh2.appendRow([
-      new Date(), data.date, data.bodyweight, data.waist, data.energy,
-      data.jointReadiness, data.cardioMins, data.cardioType, data.notes || ''
-    ]);
+const GAS_SCRIPT = `/** @OnlyCurrentDoc */
+
+function normalizeDateCell_(val) {
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
   }
-  return ContentService.createTextOutput(JSON.stringify({status:'ok'})).setMimeType(ContentService.MimeType.JSON);
+  return String(val || '').trim().slice(0, 10);
 }
+
+function ensureHeader_(sheet, colIndex, headerName) {
+  var current = String(sheet.getRange(1, colIndex).getValue() || '').trim();
+  if (!current) {
+    sheet.getRange(1, colIndex).setValue(headerName);
+  }
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    var data = JSON.parse(raw);
+
+    if (data.type === 'set') {
+      var sh = ss.getSheetByName('Workout_Log');
+      if (!sh) throw new Error('Workout_Log tab not found');
+
+      ensureHeader_(sh, 15, 'Set_ID');
+
+      var dateStr = String(data.date || '').trim().slice(0, 10);
+      var exId = String(data.exId || '').trim();
+      var setNum = Number(data.setNum) || 1;
+      var setId = String(data.setId || (dateStr + '|' + exId + '|S' + setNum)).trim();
+
+      var lastRow = sh.getLastRow();
+      if (lastRow >= 2) {
+        var existing = sh.getRange(2, 1, lastRow - 1, 15).getValues();
+        for (var i = 0; i < existing.length; i++) {
+          var row = existing[i];
+          var rowSetId = String(row[14] || '').trim();
+          var rowKey = normalizeDateCell_(row[1]) + '|' + String(row[4] || '').trim() + '|S' + String(row[6] || '').trim();
+          if ((rowSetId && rowSetId === setId) || rowKey === (dateStr + '|' + exId + '|S' + setNum)) {
+            return ContentService.createTextOutput(JSON.stringify({
+              status: 'ok',
+              duplicate: true,
+              setId: setId
+            })).setMimeType(ContentService.MimeType.JSON);
+          }
+        }
+      }
+
+      var w = Number(data.weightKg) || 0;
+      var r = Number(data.reps) || 0;
+      sh.appendRow([
+        new Date(), dateStr, data.week || 'Week 1', data.day || '', exId, data.exercise || '',
+        setNum, w, r, w * r,
+        Number(data.rpe) || 8, data.jointFeel || 'Good', data.tempoNote || '3-1-1', data.notes || '',
+        setId
+      ]);
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'ok',
+        duplicate: false,
+        setId: setId
+      })).setMimeType(ContentService.MimeType.JSON);
+
+    } else if (data.type === 'checkin') {
+      var sh2 = ss.getSheetByName('Body_CheckIn');
+      if (!sh2) throw new Error('Body_CheckIn tab not found');
+
+      ensureHeader_(sh2, 10, 'CheckIn_ID');
+
+      var ciDate = String(data.date || '').trim().slice(0, 10);
+      var ciId = String(data.setId || data.checkinId || ('CI|' + ciDate + '|' + (data.bodyweight || '') + '|' + (data.waist || '') + '|' + (data.cardioMins || 0))).trim();
+
+      var lastRow2 = sh2.getLastRow();
+      if (lastRow2 >= 2) {
+        var existing2 = sh2.getRange(2, 1, lastRow2 - 1, 10).getValues();
+        for (var j = 0; j < existing2.length; j++) {
+          var row2 = existing2[j];
+          var rowCiId = String(row2[9] || '').trim();
+          if (rowCiId && rowCiId === ciId) {
+            return ContentService.createTextOutput(JSON.stringify({
+              status: 'ok',
+              duplicate: true,
+              setId: ciId
+            })).setMimeType(ContentService.MimeType.JSON);
+          }
+        }
+      }
+
+      sh2.appendRow([
+        new Date(), ciDate, data.bodyweight, data.waist, data.energy,
+        data.jointReadiness, Number(data.cardioMins || 0), data.cardioType, data.notes || '',
+        ciId
+      ]);
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'ok',
+        duplicate: false,
+        setId: ciId
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      error: 'Unknown payload type: ' + String(data.type || '')
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      error: String(err && err.message ? err.message : err)
+    })).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function doGet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  function readTab(n) {
-    var s = ss.getSheetByName(n); if (!s) return [];
-    var v = s.getDataRange().getValues(); if (v.length < 2) return [];
-    var h = v[0];
-    return v.slice(1).filter(function(r){ return r.join('') !== ''; }).map(function(r){
-      var o = {}; h.forEach(function(k,i){ o[k] = r[i]; }); return o;
+  function readTab(name) {
+    var sh = ss.getSheetByName(name);
+    if (!sh) return [];
+    var vals = sh.getDataRange().getValues();
+    if (vals.length < 2) return [];
+    var headers = vals[0];
+    return vals.slice(1).filter(function(r){ return r.join('') !== ''; }).map(function(r){
+      var obj = {};
+      headers.forEach(function(h, i){ obj[h] = r[i]; });
+      return obj;
     });
   }
   return ContentService.createTextOutput(JSON.stringify({
-    workoutLog: readTab('Workout_Log'), bodyCheckIn: readTab('Body_CheckIn')
+    status: 'ok',
+    workoutLog: readTab('Workout_Log'),
+    bodyCheckIn: readTab('Body_CheckIn')
   })).setMimeType(ContentService.MimeType.JSON);
 }`;
 
@@ -856,6 +963,8 @@ function mirrorToTrackerStorage() {
         }
       });
     }
+    t.questPendingCount = Array.isArray(state.pendingSync) ? state.pendingSync.length : 0;
+    t.questLastSyncError = state.lastSyncError || "";
     localStorage.setItem(key, JSON.stringify(t));
   } catch (e) {}
 }
@@ -1046,6 +1155,7 @@ function logSet(exId, exerciseName) {
 
   const payload = {
     type: "set",
+    setId: makeSetId(todayStr, exId, setNum),
     date: todayStr,
     week: `Week ${state.weekNum}`,
     day: state.activeDay,
@@ -1126,6 +1236,26 @@ function completeSession() {
   renderDay();
 }
 
+let _syncRunning = false;
+
+function makeSetId(dateStr, exId, setNum) {
+  return `${String(dateStr || todayStr).slice(0, 10)}|${exId}|S${Number(setNum) || 1}`;
+}
+
+function makeCheckinId(p) {
+  return `CI|${String(p.date || todayStr).slice(0, 10)}|${p.bodyweight ?? ""}|${p.waist ?? ""}|${Number(p.cardioMins) || 0}|${p.cardioType || ""}`;
+}
+
+function ensureItemId(item) {
+  if (!item || typeof item !== "object") return item;
+  if (!item.setId) {
+    item.setId = item.type === "checkin"
+      ? makeCheckinId(item)
+      : makeSetId(item.date || todayStr, item.exId || "EX", item.setNum || 1);
+  }
+  return item;
+}
+
 function updateKpis() {
   const logs = state.todayLogs[todayStr] || {};
   let sets = 0, vol = 0;
@@ -1133,40 +1263,192 @@ function updateKpis() {
   document.getElementById("kpiSets").textContent = sets;
   document.getElementById("kpiVol").textContent = `${Math.round(vol)} kg`;
   document.getElementById("kpiWeek").textContent = `${state.sessionsThisWeek} / 4`;
-  document.getElementById("kpiSync").textContent = state.webhookUrl ? (state.pendingSync.length ? `Queue (${state.pendingSync.length})` : "Connected") : "Local";
+
+  const syncEl = document.getElementById("kpiSync");
+  const pendingLen = Array.isArray(state.pendingSync) ? state.pendingSync.length : 0;
+  const errMsg = state.lastSyncError || "";
+  if (!state.webhookUrl) {
+    syncEl.textContent = "Local";
+    syncEl.style.color = "";
+  } else if (_syncRunning) {
+    syncEl.textContent = `Syncing (${pendingLen})`;
+    syncEl.style.color = "#38bdf8";
+  } else if (errMsg && pendingLen > 0) {
+    syncEl.textContent = `Error (${pendingLen})`;
+    syncEl.style.color = "#f87171";
+  } else if (pendingLen > 0) {
+    syncEl.textContent = `Pending (${pendingLen})`;
+    syncEl.style.color = "#fbbf24";
+  } else {
+    syncEl.textContent = "Connected";
+    syncEl.style.color = "#4ade80";
+  }
+
   const pc = document.getElementById("pendingCount");
-  if (pc) pc.textContent = state.pendingSync.length;
+  if (pc) pc.textContent = pendingLen;
+
+  const errBar = document.getElementById("syncErrorBar");
+  const errBarText = document.getElementById("syncErrorBarText");
+  const errBox = document.getElementById("syncErrorBox");
+  const fullErr = errMsg ? `Sync failed (${pendingLen} pending): ${errMsg}` : "";
+  if (errBar && errBarText) {
+    if (errMsg && pendingLen > 0) {
+      errBarText.textContent = fullErr;
+      errBar.style.display = "flex";
+    } else {
+      errBar.style.display = "none";
+    }
+  }
+  if (errBox) {
+    if (errMsg && pendingLen > 0) {
+      errBox.textContent = fullErr;
+      errBox.style.display = "block";
+    } else {
+      errBox.style.display = "none";
+    }
+  }
   updateCompleteBtn();
 }
 
-async function sendOrQueue(payload) {
-  if (!state.webhookUrl) {
-    state.pendingSync.push(payload);
-    saveState();
-    return;
-  }
+async function postJsonConfirmed(url, payload) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload),
+    redirect: "follow"
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  let data;
   try {
-    await fetch(state.webhookUrl, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) });
+    data = await res.json();
   } catch (e) {
-    state.pendingSync.push(payload);
-    saveState();
+    throw new Error("Could not read JSON reply (redeploy Apps Script Web App as Anyone)");
+  }
+  if (!data || data.status !== "ok") {
+    throw new Error((data && data.error) ? data.error : "Apps Script did not return status ok");
+  }
+  return data;
+}
+
+function enqueueItem(payload) {
+  if (!Array.isArray(state.pendingSync)) state.pendingSync = [];
+  const item = ensureItemId(payload);
+  if (!state.pendingSync.some(x => ensureItemId(x).setId === item.setId)) {
+    state.pendingSync.push(item);
   }
 }
 
-async function syncPending() {
-  if (!state.webhookUrl) { showToast("Paste your Apps Script URL first"); return; }
-  const items = [...state.pendingSync];
-  state.pendingSync = [];
-  for (const item of items) {
-    try {
-      await fetch(state.webhookUrl, { method: "POST", mode: "no-cors", body: JSON.stringify(item) });
-    } catch (e) {
-      state.pendingSync.push(item);
+async function sendOrQueue(payload) {
+  enqueueItem(payload);
+  saveState();
+  if (state.webhookUrl) {
+    await syncPending(true);
+  }
+}
+
+async function syncPending(silent) {
+  if (!state.webhookUrl) {
+    if (!silent) showToast("Paste your Apps Script URL first");
+    return;
+  }
+  if (_syncRunning) return;
+  if (!Array.isArray(state.pendingSync)) state.pendingSync = [];
+  if (!state.pendingSync.length) {
+    state.lastSyncError = "";
+    saveState();
+    if (!silent) showToast("All entries are already synced!");
+    return;
+  }
+
+  _syncRunning = true;
+  updateKpis();
+  let sentNew = 0;
+  let skippedDup = 0;
+
+  try {
+    while (state.pendingSync.length > 0) {
+      const item = ensureItemId(state.pendingSync[0]);
+      const reply = await postJsonConfirmed(state.webhookUrl, item);
+      state.pendingSync.shift();
+      state.lastSyncError = "";
+      if (reply.duplicate) skippedDup++; else sentNew++;
+      saveState();
     }
+    if (!silent || sentNew > 0) {
+      const msg = skippedDup
+        ? `Synced ${sentNew} new (${skippedDup} already in Sheet)`
+        : `Synced ${sentNew} set${sentNew === 1 ? "" : "s"} to Google Sheet!`;
+      showToast(msg);
+    }
+  } catch (e) {
+    state.lastSyncError = (e && e.message) ? e.message : String(e);
+    saveState();
+    showToast(`Sync paused (${state.pendingSync.length} pending): ${state.lastSyncError}`);
+  } finally {
+    _syncRunning = false;
+    updateKpis();
+  }
+}
+
+async function resendTodaysSets() {
+  if (!state.webhookUrl) {
+    showToast("Paste your Apps Script URL first");
+    return;
+  }
+  const todayMap = state.todayLogs[todayStr] || {};
+  let queued = 0;
+  const exLookup = {};
+  PROGRAM.days.forEach(d => d.exercises.forEach(ex => {
+    const swapIdx = state.swaps[ex.id] || 0;
+    const names = [ex.name, ...ex.swaps];
+    exLookup[ex.id] = { day: d.id, name: names[swapIdx % names.length] };
+  }));
+
+  Object.entries(todayMap).forEach(([exId, arr]) => {
+    if (!Array.isArray(arr)) return;
+    const meta = exLookup[exId] || { day: state.activeDay || "Day A", name: exId };
+    arr.forEach((s, idx) => {
+      const setNum = idx + 1;
+      enqueueItem({
+        type: "set",
+        setId: makeSetId(todayStr, exId, setNum),
+        date: todayStr,
+        week: `Week ${state.weekNum || 1}`,
+        day: meta.day,
+        exId,
+        exercise: meta.name,
+        setNum,
+        weightKg: Number(s.kg) || 0,
+        reps: Number(s.reps) || 0,
+        rpe: Number(s.rpe) || 8,
+        jointFeel: s.joint || "Good",
+        tempoNote: document.getElementById("jointCareToggle").checked ? "3-1-1 Joint-Care" : "3-1-1 Controlled",
+        notes: ""
+      });
+      queued++;
+    });
+  });
+
+  if (!queued) {
+    showToast("No sets logged today to resend.");
+    return;
   }
   saveState();
-  showToast(`Synced ${items.length - state.pendingSync.length} entries to Google Sheet!`);
+  showToast(`Checking & sending ${queued} sets from today...`);
+  await syncPending(false);
 }
+
+window.addEventListener("online", () => {
+  if (state.webhookUrl && state.pendingSync && state.pendingSync.length) syncPending(true);
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && state.webhookUrl && state.pendingSync && state.pendingSync.length) {
+    syncPending(true);
+  }
+});
+setTimeout(() => {
+  if (state.webhookUrl && state.pendingSync && state.pendingSync.length) syncPending(true);
+}, 900);
 
 // Collapsible Header Toggle
 function toggleHeader(hide) {
@@ -1435,6 +1717,7 @@ function saveCheckin() {
     cardioType: document.getElementById("ciCardioType").value,
     notes: document.getElementById("ciNotes").value.trim()
   };
+  payload.setId = makeCheckinId(payload);
   sendOrQueue(payload);
   closeModal("checkinModal");
   showToast("Body & Cardio Check-In saved!");
