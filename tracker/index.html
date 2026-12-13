@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Gym Tracker" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>Joshua Gym &amp; Recomp Tracker — 4-Tab Canvas Dashboard</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -479,6 +479,28 @@
       </div>
     </div>
   </div>
+
+  <!-- INSTALL MOBILE APP MODAL -->
+  <div id="installModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="glass-card w-full max-w-md rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">📲 Install Gym Tracker App</h3>
+          <p class="mt-0.5 text-xs text-slate-400">Pin your 4-tab live dashboard to your phone home screen as a standalone full-screen app.</p>
+        </div>
+        <button id="btnCloseInstall" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-bold text-slate-300 hover:bg-slate-800">✕</button>
+      </div>
+      <div class="mt-4 space-y-2 rounded-xl border border-slate-700/70 bg-slate-900/70 p-3 text-xs leading-relaxed text-slate-300">
+        <div><strong class="text-white">Android (Chrome):</strong> Tap <strong>Install Now</strong> below (or Chrome menu <strong>⋮ → Install app / Add to Home screen</strong>).</div>
+        <div><strong class="text-white">iPhone (Safari):</strong> Tap the <strong>Share</strong> icon (square with ↑) → <strong>Add to Home Screen</strong> → <strong>Add</strong>.</div>
+      </div>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button id="btnNativeInstall" type="button" class="hidden flex-1 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500">📲 Install Now</button>
+        <button id="btnCloseInstall2" type="button" class="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-300 hover:bg-slate-800">Close</button>
+      </div>
+    </div>
+  </div>
+
 
   <script>
     const SPLIT_OVERVIEW = [
@@ -1189,27 +1211,6 @@ function doGet() {
     }
 
   </script>
-
-  <!-- INSTALL MOBILE APP MODAL -->
-  <div id="installModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
-    <div class="glass-card w-full max-w-md rounded-2xl p-5 shadow-2xl">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h3 class="text-base font-extrabold text-white">📲 Install Gym Tracker App</h3>
-          <p class="mt-0.5 text-xs text-slate-400">Pin your 4-tab live dashboard to your phone home screen as a standalone full-screen app.</p>
-        </div>
-        <button id="btnCloseInstall" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-bold text-slate-300 hover:bg-slate-800">✕</button>
-      </div>
-      <div class="mt-4 space-y-2 rounded-xl border border-slate-700/70 bg-slate-900/70 p-3 text-xs leading-relaxed text-slate-300">
-        <div><strong class="text-white">Android (Chrome):</strong> Tap <strong>Install Now</strong> below (or Chrome menu <strong>⋮ → Install app / Add to Home screen</strong>).</div>
-        <div><strong class="text-white">iPhone (Safari):</strong> Tap the <strong>Share</strong> icon (square with ↑) → <strong>Add to Home Screen</strong> → <strong>Add</strong>.</div>
-      </div>
-      <div class="mt-4 flex flex-wrap gap-2">
-        <button id="btnNativeInstall" type="button" class="hidden flex-1 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500">📲 Install Now</button>
-        <button id="btnCloseInstall2" type="button" class="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-300 hover:bg-slate-800">Close</button>
-      </div>
-    </div>
-  </div>
 
 </body>
 </html>
