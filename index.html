@@ -160,6 +160,48 @@
     border-radius: var(--radius);
     padding: 14px;
     margin-bottom: 14px;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .card.card-inprogress {
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.14), rgba(15, 23, 42, 0.96));
+    border: 1px solid rgba(245, 158, 11, 0.72);
+    border-left: 4px solid #f59e0b;
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.18);
+  }
+  .card.card-completed {
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.15), rgba(15, 23, 42, 0.96));
+    border: 1px solid rgba(34, 197, 94, 0.72);
+    border-left: 4px solid #22c55e;
+  }
+  .status-pill {
+    display: inline-block;
+    font-size: 0.66rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .status-pill.inprogress { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+  .status-pill.completed { background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+  .btn-set-locked {
+    background: #1e293b !important;
+    color: #86efac !important;
+    border: 1px solid rgba(34, 197, 94, 0.55) !important;
+    opacity: 0.85;
+    cursor: not-allowed !important;
+    box-shadow: none !important;
+  }
+  .t-select {
+    background: var(--card-2);
+    color: #e2e8f0;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 8px;
+    padding: 5px 7px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    outline: none;
+    max-width: 118px;
   }
   .ex-header {
     display: flex;
@@ -342,7 +384,7 @@
     right: 0;
     background: rgba(15, 23, 42, 0.96);
     border-top: 1px solid rgba(56, 189, 248, 0.3);
-    padding: 10px 14px;
+    padding: 6px 10px;
     z-index: 40;
     backdrop-filter: blur(12px);
   }
@@ -464,7 +506,7 @@
   .timer-mode-badge { display: inline-block; font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(56,189,248,0.16); color: #7dd3fc; margin-bottom: 2px; }
   .timer-dock.mode-exercise .timer-mode-badge { background: rgba(245,158,11,0.18); color: #fcd34d; }
   .t-btn.ex-btn { border-color: rgba(245,158,11,0.35); color: #fde68a; }
-  body { padding-bottom: 136px; }
+  body { padding-bottom: 78px; }
   header.collapsed { display: none !important; }
   .float-menu-pill {
     position: fixed; top: 8px; right: 10px; z-index: 65;
@@ -552,23 +594,28 @@
     <span id="alarmBannerText">🔔 TIME'S UP — CONTINUE WORKOUT!</span>
     <button class="alarm-dismiss-btn" onclick="dismissAlarm()">Let's Go! ✓</button>
   </div>
-  <div class="timer-inner" style="flex-wrap:wrap;">
-    <div style="min-width:130px; flex:1;">
-      <div class="timer-mode-badge" id="timerModeBadge">SET REST • READY</div>
-      <div style="display:flex; align-items:baseline; gap:8px;">
-        <div class="timer-display" id="timerDisplay">00:00</div>
-        <span id="timerHint" style="font-size:0.7rem; color:var(--muted);">Auto-starts on Log Set</span>
+  <div class="timer-inner" style="flex-direction:column; align-items:stretch; gap:4px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:nowrap;">
+      <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+        <div class="timer-display" id="timerDisplay" style="font-size:1.05rem; min-width:52px;">00:00</div>
+        <div class="timer-mode-badge" id="timerModeBadge" style="margin-bottom:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:96px;">SET REST</div>
       </div>
-      <div class="timer-bar-bg"><div class="timer-bar-fill" id="timerBar"></div></div>
+      <div class="timer-btns" style="align-items:center; gap:4px; flex-shrink:0;">
+        <select id="timerPresetSelect" class="t-select" aria-label="Rest timer preset" onchange="onTimerPresetChange(this)">
+          <option value="">&#9201; Timer</option>
+          <option value="60|set|Set Rest (60s)">Set 60s</option>
+          <option value="90|set|Set Rest (90s)">Set 90s</option>
+          <option value="150|exercise|Next Exercise (2:30)">Next Ex 2:30</option>
+          <option value="180|exercise|Next Exercise (3:00)">Next Ex 3:00</option>
+        </select>
+        <button class="t-btn" style="padding:5px 7px; font-size:0.72rem;" onclick="addTimer(15)">+15s</button>
+        <button class="t-btn" id="notifToggleBtn" style="padding:5px 7px; font-size:0.72rem;" onclick="enableNotifications()">&#128276;</button>
+        <button class="t-btn" style="padding:5px 7px; font-size:0.72rem; color:#fca5a5;" onclick="stopTimer()">&#10005;</button>
+      </div>
     </div>
-    <div class="timer-btns" style="flex-wrap:wrap; justify-content:flex-end;">
-      <button class="t-btn" onclick="startTimer(60,'set','Set Rest (60s)')">Set 60s</button>
-      <button class="t-btn" onclick="startTimer(90,'set','Set Rest (90s)')">Set 90s</button>
-      <button class="t-btn ex-btn" onclick="startTimer(150,'exercise','Next Exercise (2:30)')">Next Ex 2:30</button>
-      <button class="t-btn ex-btn" onclick="startTimer(180,'exercise','Next Exercise (3:00)')">3:00</button>
-      <button class="t-btn" onclick="addTimer(15)">+15s</button>
-      <button class="t-btn" id="notifToggleBtn" onclick="enableNotifications()">🔔 Alert</button>
-      <button class="t-btn" onclick="stopTimer()" style="color:#fca5a5;">Stop</button>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <div class="timer-bar-bg" style="flex:1; height:3px; margin-top:0;"><div class="timer-bar-fill" id="timerBar"></div></div>
+      <span id="timerHint" style="font-size:0.64rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:165px;">Auto-starts on Log Set</span>
     </div>
   </div>
 </div>
@@ -878,14 +925,20 @@ function renderDay() {
     const curKg = logged.length ? logged[logged.length - 1].kg : tgt.kg;
     const curReps = logged.length ? logged[logged.length - 1].reps : tgt.reps;
     const step = ex.stepKg <= 1.25 ? 1.25 : (ex.stepKg === 2 ? 2 : 2.5);
+    const isDone = logged.length >= targetSets;
+    const isInProgress = logged.length > 0 && !isDone;
+    const cardStateCls = isDone ? "card-completed" : (isInProgress ? "card-inprogress" : "");
+    const statusBadgeHtml = isDone
+      ? `<span class="status-pill completed">&#9989; DONE (${targetSets}/${targetSets})</span>`
+      : (isInProgress ? `<span class="status-pill inprogress">&#9889; IN PROGRESS (${logged.length}/${targetSets})</span>` : "");
 
     html += `
-      <div class="card" id="card-${ex.id}">
+      <div class="card ${cardStateCls}" id="card-${ex.id}">
         <div class="ex-header">
           <div class="svg-box">${SVG_LIB[ex.svg] || SVG_LIB["chest-press"]}</div>
           <div class="ex-meta">
             <div class="ex-title-row">
-              <h3 class="ex-title">${ex.id}. ${displayName}</h3>
+              <h3 class="ex-title">${ex.id}. ${displayName}${statusBadgeHtml}</h3>
               <button class="swap-btn" onclick="swapMove('${ex.id}')">⇄ Swap</button>
             </div>
             <div class="ex-sub">${ex.muscle} · Target: ${targetSets} sets × ${ex.repMin}–${ex.repMax} reps</div>
@@ -929,9 +982,9 @@ function renderDay() {
         </div>
 
         <div class="log-row">
-          <button class="btn-primary" onclick="logSet('${ex.id}', '${displayName.replace(/'/g, "\\'")}')">
-            + Log Set ${logged.length + 1} of ${targetSets}
-          </button>
+          ${isDone
+            ? `<button class="btn-primary btn-set-locked" disabled>&#128274; Target Completed (${targetSets}/${targetSets} Sets)</button>`
+            : `<button class="btn-primary" onclick="logSet('${ex.id}', '${displayName.replace(/'/g, "\\'")}')">+ Log Set ${logged.length + 1} of ${targetSets}</button>`}
         </div>
 
         ${logged.length ? `<div class="sets-chips">${logged.map((s, i) => `<span class="set-chip">Set ${i+1}: ${s.kg}kg × ${s.reps} (RPE ${s.rpe} · ${s.joint})</span>`).join("")}</div>` : ""}
@@ -961,7 +1014,25 @@ function swapMove(exId) {
   renderDay();
 }
 
+function onTimerPresetChange(sel) {
+  if (!sel || !sel.value) return;
+  const parts = sel.value.split("|");
+  const sec = parseInt(parts[0], 10);
+  const mode = parts[1] || "set";
+  const label = parts[2] || "Rest Timer";
+  if (sec > 0) startTimer(sec, mode, label);
+  sel.value = "";
+}
+
 function logSet(exId, exerciseName) {
+  const dayGuard = PROGRAM.days.find(d => d.id === state.activeDay);
+  const exGuard = dayGuard && dayGuard.exercises.find(e => e.id === exId);
+  const jointGuard = document.getElementById("jointCareToggle").checked;
+  const maxSets = exGuard ? (jointGuard ? Math.max(2, exGuard.sets - 1) : exGuard.sets) : 3;
+  if ((state.todayLogs[todayStr][exId] || []).length >= maxSets) {
+    showToast(`\uD83D\uDD12 ${exId} already completed (${maxSets}/${maxSets} sets).`);
+    return;
+  }
   const kg = parseFloat(document.getElementById(`kg-${exId}`).value) || 0;
   const reps = parseInt(document.getElementById(`rep-${exId}`).value, 10) || 0;
   const rpe = parseFloat(document.getElementById(`rpe-${exId}`).value) || 8;
