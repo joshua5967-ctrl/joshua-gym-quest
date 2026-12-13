@@ -777,8 +777,45 @@ if (!state.v4SessionFixApplied) {
   localStorage.setItem("joshua_gym_state_v1", JSON.stringify(state));
 }
 
+function mirrorToTrackerStorage() {
+  try {
+    const key = "joshua_gym_canvas_v1";
+    const t = JSON.parse(localStorage.getItem(key) || "null") || {
+      activeTab: "Dashboard",
+      apDayFilter: "ALL",
+      webhookUrl: "",
+      workoutLog: [],
+      bodyCheckIn: [],
+      pendingSync: []
+    };
+    if (!Array.isArray(t.workoutLog)) t.workoutLog = [];
+    if (!Array.isArray(t.bodyCheckIn)) t.bodyCheckIn = [];
+    if (state.webhookUrl && !t.webhookUrl) t.webhookUrl = state.webhookUrl;
+
+    const setKey = r => `${String(r.date || "").slice(0,10)}|${r.exId}|${Number(r.setNum) || 1}|${Number(r.weightKg) || 0}|${Number(r.reps) || 0}`;
+    const existingSets = new Set(t.workoutLog.map(setKey));
+    const ciKey = c => `${String(c.date || "").slice(0,10)}|${c.bodyweight || ""}|${c.waist || ""}|${Number(c.cardioMins) || 0}|${c.cardioType || ""}`;
+    const existingCis = new Set(t.bodyCheckIn.map(ciKey));
+
+    if (Array.isArray(state.pendingSync)) {
+      state.pendingSync.forEach(item => {
+        if (!item || typeof item !== "object") return;
+        if (item.type === "set") {
+          const k = setKey(item);
+          if (!existingSets.has(k)) { t.workoutLog.push(item); existingSets.add(k); }
+        } else if (item.type === "checkin") {
+          const k = ciKey(item);
+          if (!existingCis.has(k)) { t.bodyCheckIn.push(item); existingCis.add(k); }
+        }
+      });
+    }
+    localStorage.setItem(key, JSON.stringify(t));
+  } catch (e) {}
+}
+
 function saveState() {
   localStorage.setItem("joshua_gym_state_v1", JSON.stringify(state));
+  mirrorToTrackerStorage();
   updateKpis();
 }
 
