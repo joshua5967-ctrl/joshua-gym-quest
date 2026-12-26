@@ -47,6 +47,7 @@ const files = [
   'tracker/icon.svg',
   'tracker/icon-192.png',
   'tracker/icon-512.png',
+  'recovery.html',
   'CHECKPOINT.md',
   'publish.mjs'
 ];
