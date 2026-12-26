@@ -48,3 +48,10 @@
 - **Hybrid Audit Workflow:** Google Drive = master docs & `03_Agent_Handoff/` (`TO_ANTIGRAVITY_PACKET` / `FROM_ANTIGRAVITY_REPORT`); GitHub (`main`) = live code & CI; Desktop Commander (`JoshuaPoiAsus`) = on-demand `agy -p "..." --model gemini-4-neon-high --mode plan` read-only audits + local tests + publish/push (never Codex CLI).
 - **Offline / Gmail Trigger Rule:** If `JoshuaPoiAsus` is offline, leave draft + `TO_ANTIGRAVITY_PACKET` in Drive with a 1-line Antigravity Web prompt. Filter any `[AG-DONE]` trigger strictly to `subject:"[AG-DONE] Joshua Gym Quest"`.
 - **Weekly Review Cadence:** Sundays around 8:00 PM MYT (currently active as a recurring Gemini schedule — pause or delete in Gemini if moving fully to ChatGPT).
+
+ 
+## 2026-12-26 - Gym Quest Foundation V2
+
+Added [Foundation](https://joshua5967-ctrl.github.io/joshua-gym-quest/recovery.html) alongside the standard app and tracker. The publisher includes recovery.html. The original workout, dashboard and service workers are unchanged.
+
+Reviewed recovery.html SHA-256 9ab5b762971bb6faa0831351faf53ee05ba82b21878825aef41c0f9362966143. 37 offline checks and 17 Chrome checks passed. Hosted sync uses the existing browser connection. Published files contain no configured webhook. Verify the connection in the configured browser before recording a first set. No synthetic production entries.
