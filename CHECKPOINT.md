@@ -55,3 +55,9 @@
 Added [Foundation](https://joshua5967-ctrl.github.io/joshua-gym-quest/recovery.html) alongside the standard app and tracker. The publisher includes recovery.html. The original workout, dashboard and service workers are unchanged.
 
 Reviewed recovery.html SHA-256 9ab5b762971bb6faa0831351faf53ee05ba82b21878825aef41c0f9362966143. 37 offline checks and 17 Chrome checks passed. Hosted sync uses the existing browser connection. Published files contain no configured webhook. Verify the connection in the configured browser before recording a first set. No synthetic production entries.
+
+## 2026-12-27 - [Gym Quest Strength Rebuild](https://joshua5967-ctrl.github.io/joshua-gym-quest/strength.html)
+
+Added strength.html alongside the original and Foundation. SHA-256 34c57ee1300c6cfc006f47873349654bdb1ba1b1b591f9f310c47f8509b0a4b9. New SR1 IDs and local history start empty. Keep old test rows for Sheet identity only. Use Strength history for this programme. All loads start uncalibrated. Use Check & sync in the configured browser after completion. Local check-ins and bike timing stay on device. Verify a genuine first set in Workout_Log by ID. No synthetic production writes.
+
+Desktop simulations passed 34 flow and tracker checks, 23 Chrome checks, two-tab and mock-sync suites. Independent AGY CLI review and delta check covered the 59-minute finish fix. Use a scoped release list for future changes to this file. Original publisher list excludes strength.html.
