@@ -539,6 +539,68 @@
 </style>
 </head>
 <body>
+<style>
+body.questHome {margin:0;padding:0;background:#091222;overflow:hidden}
+.questHome #originalQuest,body:not(.questHome) #questHome {display:none!important}
+#questHome {position:fixed;inset:0;display:flex;flex-direction:column;background:#091222;color:#e0eeff}
+#questHome nav {display:flex;align-items:center;justify-content:space-between;padding:5px 12px;border-bottom:1px solid #233650;gap:6px}
+#questHome select {width:auto;max-width:68%;font-size:14px;border-radius:12px;background:#142742;color:#e0eeff;padding:8px}
+#questHome iframe {width:100%;min-height:0;flex:1;border:0}
+#questHome button {font-size:12px;padding:7px;color:#8bdcff;background:transparent;border:0}
+#questStatus {margin:0;text-align:center;font-size:13px}
+</style>
+<div id="questHome">
+<nav><select aria-label="Programme" id="questChoice">
+<option value="strength">Strength Rebuild</option>
+<option value="recovery">Recovery</option>
+<option value="classic">Original · Sync settings</option>
+</select><button id="questUpdate">v2026.12.28.2 · Check</button></nav>
+<div id="questStatus" role="status"></div>
+<iframe id="questFrame" title="Gym Quest workout" allow="autoplay"></iframe>
+</div>
+<script>
+const questClassic = new URLSearchParams(location.search).get("programme")==="classic";
+if(!questClassic){
+  document.body.classList.add("questHome");
+  const choice=document.getElementById("questChoice"),frame=document.getElementById("questFrame"),statusLine=document.getElementById("questStatus");
+  let start="strength";
+  try {
+    if(localStorage.getItem("gymQuest.open")==="recovery") start="recovery";
+    const old=JSON.parse(localStorage.getItem("joshua_gym_state_v1") || "{}");
+    if(old?.pendingSync?.length) statusLine.textContent="Pending uploads in Original · Sync settings";
+  } catch {}
+  choice.value=start;
+  frame.src="./"+start+".html";
+  function safeToLeave(){
+    if(frame.contentDocument?.querySelector("dialog[open]")){
+      statusLine.textContent="Close the workout dialog first.";return false;
+    }
+    return confirm("Finish any sync or session first. Unsaved inputs may be lost. Continue?");
+  }
+  choice.onchange=()=>{
+    const next=choice.value;
+    choice.value=start;
+    if(!safeToLeave())return;
+    if(next==="classic"){ location.assign("./index.html?programme=classic");return; }
+    try{localStorage.setItem("gymQuest.open",next)}catch{}
+    start=next; choice.value=next; statusLine.textContent="";
+    frame.src="./"+next+".html";
+  };
+  document.getElementById("questUpdate").onclick=async()=>{
+    try{
+      const r=await fetch("./index.html?check="+Date.now(),{cache:"no-store"});
+      if(!r.ok)throw Error();
+      const version=(await r.text()).match(/id="gymBuild">([^<]+)/);
+      if(!version)throw Error();
+      if(version[1]===document.getElementById("gymBuild").textContent)statusLine.textContent="Up to date";
+      else if(safeToLeave())location.replace("./?build="+Date.now());
+    }catch{statusLine.textContent="Unable to check. Try online."}
+  };
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+</script>
+<div id="originalQuest">
+<a href="./" style="display:block;text-align:center;color:#89dcff;padding:12px">← Back to Gym Quest</a>
 
 <header>
   <div class="top-row">
@@ -561,7 +623,7 @@
 
 <div class="container">
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 12px">
-    <small id="gymBuild">v2026.12.28 · Updated 28 Dec 2026</small>
+    <small id="gymBuild">v2026.12.28.2 · Updated 28 Dec 2026</small>
     <button class="icon-btn" onclick="checkGymUpdate(this)">Check for updates</button>
     <a class="icon-btn" href="./strength.html">Strength Rebuild ↗</a>
     <a class="icon-btn" href="./recovery.html">Recovery ↗</a>
@@ -695,7 +757,11 @@
   </div>
 </div>
 
+</div>
 <script>
+if(questClassic){
+Object.assign(window,{checkGymUpdate,syncPending,resendTodaysSets,enableNotifications,runNativeInstall});
+
 const PROGRAM = {
   days: [
     {
@@ -1770,6 +1836,8 @@ function showToast(msg) {
 
 renderTabs();
 renderDay();
+
+}
 </script>
 </body>
 </html>
