@@ -1,5 +1,5 @@
-const CACHE_NAME = 'joshua-gym-quest-v7';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'joshua-gym-quest-v8';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './strength.html', './recovery.html', './index.html?programme=classic'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -7,7 +7,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k === 'joshua-gym-quest-v7').map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -19,6 +19,6 @@ self.addEventListener('fetch', (e) => {
       const copy = res.clone();
       caches.open(CACHE_NAME).then((c) => c.put(e.request, copy));
       return res;
-    }).catch(() => caches.match(e.request))
+    }).catch(() => caches.open(CACHE_NAME).then(c => c.match(e.request).then(hit => hit || (e.request.mode === 'navigate' && new URL(e.request.url).pathname === new URL('./',self.location.href).pathname ? c.match('./') : Response.error()))))
   );
 });
