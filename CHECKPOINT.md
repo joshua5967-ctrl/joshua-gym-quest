@@ -1,8 +1,8 @@
 # Joshua Gym Quest & Gym Tracker — GitHub Checkpoint Log
 
-**Last Checkpoint:** 2026-12-19 17:19 MYT  
+**Last Checkpoint:** 2026-12-28 MYT  
 **Repository:** `joshua5967-ctrl/joshua-gym-quest` (`main`)  
-**Status:** Transition checkpoint — handing off project lead & planning from Gemini to ChatGPT Project.
+**Status:** v2026.12.28 from dc27547d231f7e07c24cd4c76c06b58cd0546ee5. Day A defaults, all-set checks, update check and Strength Rebuild / Recovery links. Existing keys and sync retained. Legacy sets without exercise identity cannot trigger an increase. Offline checks only. No phone sync test.
 
 ## Live Apps Covered
 1. **Joshua Gym Quest (Phone Workout App)**
