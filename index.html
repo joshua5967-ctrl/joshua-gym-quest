@@ -560,6 +560,12 @@
 <div class="toast" id="toast">Saved!</div>
 
 <div class="container">
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 12px">
+    <small id="gymBuild">v2026.12.28 · Updated 28 Dec 2026</small>
+    <button class="icon-btn" onclick="checkGymUpdate(this)">Check for updates</button>
+    <a class="icon-btn" href="./strength.html">Strength Rebuild ↗</a>
+    <a class="icon-btn" href="./recovery.html">Recovery ↗</a>
+  </div>
   <div class="kpi-strip">
     <div class="kpi"><div class="val" id="kpiSets">0</div><div class="lbl">Sets Today</div></div>
     <div class="kpi"><div class="val" id="kpiVol">0 kg</div><div class="lbl">Volume Today</div></div>
@@ -698,13 +704,13 @@ const PROGRAM = {
       label: "Push + Quads",
       finisher: "10–12 min Incline Treadmill Walk (10–12% @ 5 km/h)",
       exercises: [
-        { id:"A1", name:"Leg Press (Feet Mid-High)", muscle:"Quads & Glutes", sets:3, repMin:10, repMax:12, startKg:80, stepKg:5, svg:"leg-press", cue:"Control 3s down, stop just before lower-back curls. Smooth knees—no locking out.", swaps:["Hack Squat (Controlled)", "Goblet Squat (Heels Elevated)"] },
+        { id:"A1", name:"Leg Press (Feet Mid-High)", muscle:"Quads & Glutes", sets:3, repMin:10, repMax:12, startKg:82.5, stepKg:5, svg:"leg-press", cue:"Control 3s down, stop just before lower-back curls. Smooth knees—no locking out.", swaps:["Hack Squat (Controlled)", "Goblet Squat (Heels Elevated)"] },
         { id:"A2", name:"Incline Dumbbell Press (30° Neutral)", muscle:"Upper Chest", sets:3, repMin:10, repMax:12, startKg:20, stepKg:2, svg:"chest-press", cue:"Neutral or 45° elbow angle protects shoulders. 2s controlled lower, smooth press.", swaps:["Incline Machine Chest Press", "Smith Machine Low-Incline Press"] },
-        { id:"A3", name:"Chest-Supported Machine Row", muscle:"Upper Back", sets:3, repMin:10, repMax:12, startKg:40, stepKg:2.5, svg:"row-pull", cue:"Chest glued to pad—zero lower-back strain. Squeeze shoulder blades for 1s.", swaps:["Incline Bench DB Row", "Seated Cable Row (Wide Neutral)"] },
+        { id:"A3", name:"Chest-Supported Machine Row", muscle:"Upper Back", sets:3, repMin:10, repMax:12, startKg:40, stepKg:2.5, svg:"row-pull", cue:"Keep torso steady. Pause for 1s with shoulder blades together.", swaps:["Incline Bench DB Row", "Seated Cable Row (Wide Neutral)"] },
         { id:"A4", name:"Seated Neutral-Grip DB Shoulder Press", muscle:"Shoulders", sets:3, repMin:10, repMax:12, startKg:14, stepKg:2, svg:"shoulder-press", cue:"Palms facing each other keeps shoulder joints happy. Press smoothly without arching.", swaps:["Machine Shoulder Press (Neutral)", "Landmine Single-Arm Press"] },
         { id:"A5", name:"Seated Leg Curl", muscle:"Hamstrings", sets:3, repMin:12, repMax:15, startKg:35, stepKg:2.5, svg:"leg-curl", cue:"Full stretch at top, 1s pause at bottom squeeze. Great knee-stabilizer.", swaps:["Lying Leg Curl", "Stability Ball Hamstring Curl"] },
-        { id:"A6", name:"Cable Lateral Raise", muscle:"Side Delts", sets:3, repMin:12, repMax:15, startKg:7.5, stepKg:1.25, svg:"lateral-raise", cue:"Smooth constant cable tension—zero shoulder impingement. Raise to shoulder height.", swaps:["Seated DB Lateral Raise (Light)", "Machine Lateral Raise"] },
-        { id:"A7", name:"Rope Triceps Pushdown", muscle:"Triceps", sets:3, repMin:12, repMax:15, startKg:20, stepKg:2.5, svg:"triceps-push", cue:"Keep elbows pinned softly by ribs; split rope gently at bottom without snapping elbows.", swaps:["Single-Arm Cable Pushdown", "Machine Triceps Dip (Controlled)"] }
+        { id:"A6", name:"Dumbbell Lateral Raise", muscle:"Side Delts", sets:3, repMin:12, repMax:15, startKg:7, stepKg:1.25, svg:"lateral-raise", cue:"Raise smoothly to a comfortable height without swinging.", swaps:["Seated DB Lateral Raise (Light)", "Machine Lateral Raise"] },
+        { id:"A7", name:"Rope Triceps Pushdown", muscle:"Triceps", sets:3, repMin:12, repMax:15, startKg:41, stepKg:2.5, svg:"triceps-push", cue:"Keep elbows pinned softly by ribs; split rope gently at bottom without snapping elbows.", swaps:["Single-Arm Cable Pushdown", "Machine Triceps Dip (Controlled)"] }
       ]
     },
     {
@@ -975,6 +981,22 @@ function saveState() {
   updateKpis();
 }
 
+// Keep original swap indices for previously saved choices.
+function selectedMove(id) {
+  return state.swaps[id] ?? (id === "A3" ? 2 : 0);
+}
+async function checkGymUpdate(button) {
+  button.disabled = true;
+  try {
+    const response = await fetch("./index.html?check=" + Date.now(), {cache:"no-store"});
+    if (!response.ok) throw Error();
+    const tag = (await response.text()).match(/id="gymBuild">([^<]+)/);
+    if (!tag) throw Error();
+    if (tag[1] === document.getElementById("gymBuild").textContent) showToast("Up to date");
+    else if (confirm("Different version available. Reload now? Unsaved inputs and timer will reset.")) location.replace("./index.html?build=" + Date.now());
+  } catch { showToast("Cannot check updates. Try again online."); }
+  finally { button.disabled = false; }
+}
 function getAdaptiveTarget(ex) {
   const h = state.history[ex.id];
   const jointCare = document.getElementById("jointCareToggle").checked;
@@ -982,11 +1004,16 @@ function getAdaptiveTarget(ex) {
     const kg = jointCare ? roundKg(ex.startKg * 0.9) : ex.startKg;
     return { kg, reps: ex.repMin, badge: `Start: ${kg} kg × ${ex.repMin}–${ex.repMax}`, cls: "badge-build" };
   }
-  if (h.lastJoint === "Sensitive") {
+  const date = Object.keys(state.todayLogs).filter(d => state.todayLogs[d]?.[ex.id]?.length).sort().pop();
+  const sets = state.todayLogs[date]?.[ex.id] || [];
+  if (h.lastJoint === "Sensitive" || sets.some(s => s.joint === "Sensitive")) {
     const kg = roundKg(h.lastKg * 0.9);
     return { kg, reps: ex.repMin, badge: `🛡️ Joint Guard: Hold ${kg} kg · 3-1-1 tempo`, cls: "badge-guard" };
   }
-  if (h.lastReps >= ex.repMax && h.lastRpe <= 8.5 && h.lastJoint === "Good") {
+  if (!jointCare && date < todayStr && sets.length === ex.sets &&
+      sets.every(s => s.kg === h.lastKg && s.reps >= ex.repMax &&
+        s.rpe > 0 && s.rpe <= 8.5 && s.joint === "Good" &&
+        s.exerciseName === [ex.name, ...ex.swaps][selectedMove(ex.id) % (1 + ex.swaps.length)])) {
     const nextKg = roundKg(h.lastKg + ex.stepKg);
     const kg = jointCare ? roundKg(nextKg * 0.9) : nextKg;
     return { kg, reps: ex.repMin, badge: `🚀 Level Up: ${kg} kg (+${ex.stepKg} kg)`, cls: "badge-up" };
@@ -1025,7 +1052,7 @@ function renderDay() {
   let html = `<div class="cue-line" style="margin-bottom:12px;">🔥 <strong>${day.id} (${day.label})</strong> · Finisher: ${day.finisher}</div>`;
 
   day.exercises.forEach(ex => {
-    const swapIdx = state.swaps[ex.id] || 0;
+    const swapIdx = selectedMove(ex.id);
     const allNames = [ex.name, ...ex.swaps];
     const displayName = allNames[swapIdx % allNames.length];
     const targetSets = jointCare ? Math.max(2, ex.sets - 1) : ex.sets;
@@ -1118,7 +1145,7 @@ function pickPill(btn, hiddenId, val) {
 }
 
 function swapMove(exId) {
-  state.swaps[exId] = (state.swaps[exId] || 0) + 1;
+  state.swaps[exId] = selectedMove(exId) + 1;
   saveState();
   renderDay();
 }
@@ -1149,7 +1176,7 @@ function logSet(exId, exerciseName) {
 
   if (!state.todayLogs[todayStr][exId]) state.todayLogs[todayStr][exId] = [];
   const setNum = state.todayLogs[todayStr][exId].length + 1;
-  state.todayLogs[todayStr][exId].push({ kg, reps, rpe, joint });
+  state.todayLogs[todayStr][exId].push({ kg, reps, rpe, joint, exerciseName });
 
   state.history[exId] = { lastKg: kg, lastReps: reps, lastRpe: rpe, lastJoint: joint };
 
@@ -1399,7 +1426,7 @@ async function resendTodaysSets() {
   let queued = 0;
   const exLookup = {};
   PROGRAM.days.forEach(d => d.exercises.forEach(ex => {
-    const swapIdx = state.swaps[ex.id] || 0;
+    const swapIdx = selectedMove(ex.id);
     const names = [ex.name, ...ex.swaps];
     exLookup[ex.id] = { day: d.id, name: names[swapIdx % names.length] };
   }));
