@@ -7,7 +7,7 @@
 ## Released: Sheet sync fix v2027.01.02.3 (2 January 2027 MYT)
 - Fixes the false "Conflicting row" message caused by Google Sheets storing tempo 3-1-1 as a date. [Pull request 1](https://github.com/joshua5967-ctrl/joshua-gym-quest/pull/1), release commit `a549bc846eb0c8bdf68a29360239b1dd459b5b3f`.
 - 15 sync checks and 27 recovery checks passed offline. Codex reviewed `52dd2fa` and found no major issues; it did not state its model. Joshua approved publication. The merged files match the reviewed commit, and the GitHub Pages deployment succeeded.
-- Still pending: seeing the new version on the live site, and "All local sets verified" on Joshua's phone. Check saved entries in the app before syncing. See the [fix notes](handoff/2027-01-02-sync-fix/checkpoint.md).
+- The live site was checked after release: it shows v2027.01.02.3 and its app files match `main`. Still pending: "All local sets verified" on Joshua's phone. Check saved entries in the app before syncing. See the [fix notes](handoff/2027-01-02-sync-fix/checkpoint.md).
 - The weight recommendations candidate must be rebased onto this release with a newer version and cache name, and needs its own review.
 - Work now runs in cloud tools at Joshua's request. The computer-based publishing steps below are historical.
 
