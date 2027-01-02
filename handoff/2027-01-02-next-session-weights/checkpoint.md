@@ -1,6 +1,6 @@
 # Weight suggestions and fresh start: candidate v2027.01.02.4
 
-Status: prepared and tested offline on the v2027.01.02.3 release (main 625e12a). Codex reviewed `c3dc2dc` and `378585c`; all four findings are fixed below. See pull request 2 for the latest review. Not published. Publishing needs Joshua's approval. Replaces the unpublished v2027.01.02.2 candidate.
+Status: prepared and tested offline on the v2027.01.02.3 release (main 625e12a). Codex reviewed `c3dc2dc`, `378585c` and `f7c79fa`; its findings are dealt with below. See pull request 2 for the latest review. Not published. Publishing needs Joshua's approval. Replaces the unpublished v2027.01.02.2 candidate.
 
 ## Problem
 After an above-target first session, `prescription()` suggested 90% of the heavy load even when that was above the first trial. Leg press: 90 kg gave 81 kg next session, against a 70 kg trial. The live app pre-fills 81 in the kg box. All 16 weighted exercises had the same flaw.
@@ -20,7 +20,7 @@ The clock kept running during the accidental stop and the urgent fix. The two le
 
 ## Tests (see test-results.txt)
 - `next-session-test.cjs`: 19 of 19. The .2 candidate fails the later-session cases.
-- `fresh-start-test.cjs`: 18 of 18. The last five cover the Codex findings; each fails on the version Codex reviewed.
+- `fresh-start-test.cjs`: 16 of 16. The last three cover the two P1 Codex findings and fail on `c3dc2dc`.
 - Earlier suites: sync 15 (fixture dates moved to 9 January, because 2 January data is now archived), weight advice 19 (one label updated), stop recovery 27.
 
 Not covered: Joshua's phone, the real Sheet, the deployed Apps Script, and the app update itself.
@@ -28,8 +28,7 @@ Not covered: Joshua's phone, the real Sheet, the deployed Apps Script, and the a
 ## Codex findings
 1. P1, fixed: a fresh start deferred by a running session was not retried, so older sets could still sync. It now retries every second once the session ends, and sync does the fresh start first.
 2. P1, fixed: another tab saving at the same moment could be overwritten. The move now waits for the shared lock and reloads if the data changed.
-3. P2, fixed: tracker rows saved one day early by older versions could be hidden. The tracker now pulls from the Sheet once after the update. It skips this while tracker entries are still waiting to upload.
-4. P2 on `378585c`, fixed: a tracker entry made during that one-time pull could be dropped. The pull is now discarded and retried next time.
+3. P2, not fixed on purpose: if the old tracker page pulled rows dated 3 January or later before this update, it saved them one day early and they stay hidden until "Pull Live Sheet" is tapped once. No such rows exist yet. An automatic one-time pull was tried in `378585c` and `f7c79fa`, and removed because Codex showed it could drop tracker entries made during the pull, including from another tab. The manual button is safer than more code for a case that publishing before the next workout avoids.
 
 ## Review focus
 1. Can the fresh start lose a set dated 3 January or later, or run without a good backup?
