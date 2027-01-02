@@ -704,6 +704,15 @@ function doGet() {
       if (saved) state = Object.assign(state, JSON.parse(saved));
     } catch (e) {}
 
+    // Fresh start: earlier rows stay in the Sheet as a record but are not shown or counted.
+    const FRESH_FROM = '2027-01-03';
+    const fresh = rows => rows.filter(r => String(r.date || '').slice(0, 10) >= FRESH_FROM);
+    // The Sheet returns midnight in Malaysia as the previous day in UTC.
+    function sheetDay(v) {
+      const s = String(v || '').trim(), d = new Date(s);
+      return s.includes('T') && Number.isFinite(d.getTime()) ? d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Kuala_Lumpur' }) : s.slice(0, 10);
+    }
+
     let splitChart = null;
     let bodyChart = null;
     let toastTimer = null;
@@ -732,10 +741,7 @@ function doGet() {
     }
 
     function getLastLogForExercise(exId) {
-      for (let i = state.workoutLog.length - 1; i >= 0; i--) {
-        if (state.workoutLog[i].exId === exId) return state.workoutLog[i];
-      }
-      return null;
+      return fresh(state.workoutLog).filter(r => r.exId === exId).pop() || null;
     }
 
     function computeProgression(ex) {
@@ -837,8 +843,8 @@ function doGet() {
     }
 
     function renderDashboard() {
-      const logs = state.workoutLog;
-      const checks = state.bodyCheckIn;
+      const logs = fresh(state.workoutLog);
+      const checks = fresh(state.bodyCheckIn);
       const totalSets = logs.length;
       const totalVol = logs.reduce((acc, r) => acc + (Number(r.weightKg) * Number(r.reps) || 0), 0);
       const avgRpe = totalSets ? (logs.reduce((acc, r) => acc + (Number(r.rpe) || 0), 0) / totalSets) : 0;
@@ -904,7 +910,7 @@ function doGet() {
       const jointF = document.getElementById('wlFilterJoint').value;
       const q = document.getElementById('wlSearch').value.trim().toLowerCase();
 
-      const filtered = state.workoutLog.filter(r => {
+      const filtered = fresh(state.workoutLog).filter(r => {
         if (dayF !== 'ALL' && r.day !== dayF) return false;
         if (jointF !== 'ALL' && r.jointFeel !== jointF) return false;
         if (q && !(String(r.exId).toLowerCase().includes(q) || String(r.exercise).toLowerCase().includes(q))) return false;
@@ -939,15 +945,16 @@ function doGet() {
     }
 
     function renderBodyCheckIn() {
+      const checks = fresh(state.bodyCheckIn);
       const tbody = document.getElementById('bodyCheckinBody');
-      if (!state.bodyCheckIn.length) {
+      if (!checks.length) {
         tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">No body check-ins logged yet.</td></tr>`;
         document.getElementById('bodyChartEmpty').classList.remove('hidden');
         document.getElementById('bodyChartWrap').classList.add('hidden');
         return;
       }
 
-      tbody.innerHTML = [...state.bodyCheckIn].reverse().map(c => `
+      tbody.innerHTML = [...checks].reverse().map(c => `
         <tr class="hover:bg-slate-800/40">
           <td class="px-3 py-2 whitespace-nowrap">${c.date}</td>
           <td class="px-3 py-2 font-bold text-amber-300">${c.bodyweight ? Number(c.bodyweight).toFixed(1) + ' kg' : '—'}</td>
@@ -963,9 +970,9 @@ function doGet() {
       document.getElementById('bodyChartEmpty').classList.add('hidden');
       document.getElementById('bodyChartWrap').classList.remove('hidden');
 
-      const labels = state.bodyCheckIn.map(c => c.date);
-      const weights = state.bodyCheckIn.map(c => c.bodyweight ? Number(c.bodyweight) : null);
-      const cardios = state.bodyCheckIn.map(c => Number(c.cardioMins) || 0);
+      const labels = checks.map(c => c.date);
+      const weights = checks.map(c => c.bodyweight ? Number(c.bodyweight) : null);
+      const cardios = checks.map(c => Number(c.cardioMins) || 0);
 
       const ctx = document.getElementById('bodyTrendChart').getContext('2d');
       if (bodyChart) bodyChart.destroy();
@@ -1123,7 +1130,7 @@ function doGet() {
         const data = await res.json();
         if (Array.isArray(data.workoutLog)) {
           state.workoutLog = data.workoutLog.map(r => ({
-            date: String(r.Date || '').slice(0, 10),
+            date: sheetDay(r.Date),
             week: r.Week || 'Week 1',
             day: r.Day || 'Day A',
             exId: r.Exercise_ID || '',
@@ -1139,7 +1146,7 @@ function doGet() {
         }
         if (Array.isArray(data.bodyCheckIn)) {
           state.bodyCheckIn = data.bodyCheckIn.map(c => ({
-            date: String(c.Date || '').slice(0, 10),
+            date: sheetDay(c.Date),
             bodyweight: c.Bodyweight_kg,
             waist: c.Waist_cm,
             energy: c.Energy_1to5,

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'joshua-gym-quest-v10';
+const CACHE_NAME = 'joshua-gym-quest-v11';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './strength.html', './recovery.html', './index.html?programme=classic'];
 
 self.addEventListener('install', (e) => {
@@ -7,7 +7,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => ['joshua-gym-quest-v7','joshua-gym-quest-v8','joshua-gym-quest-v9'].includes(k)).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => ['joshua-gym-quest-v7','joshua-gym-quest-v8','joshua-gym-quest-v9','joshua-gym-quest-v10'].includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
