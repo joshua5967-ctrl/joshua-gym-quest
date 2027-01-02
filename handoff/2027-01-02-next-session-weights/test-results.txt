@@ -35,7 +35,11 @@ PASS a session still running is not cut off
 PASS new phone with no records: no backup, no change
 PASS at 53 min the app says why lifting ended; 59-min limit unchanged
 PASS tracker: old Sheet rows are not counted, new ones are, on the right date
-13 passed, 0 failed (real pages in Chromium; made-up records; simulated Sheet; no real phone, Sheet or network)
+PASS deferred fresh start: runs once the session ends, before sync, sending nothing old
+PASS deferred fresh start: also runs when the time limit passes with the page open
+PASS another tab saving at the same moment: the new set is not lost
+PASS tracker: rows saved one day early by the old version are corrected once
+17 passed, 0 failed (real pages in Chromium; made-up records; simulated Sheet; no real phone, Sheet or network)
 
 sync-tempo-test.cjs (dates moved one week)
 15 passed, 0 failed (real page in Chromium; simulated Sheet; no real phone, Sheet or network)

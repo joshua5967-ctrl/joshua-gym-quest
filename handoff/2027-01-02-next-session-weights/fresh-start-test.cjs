@@ -18,15 +18,16 @@ async function open(now,data,{quota=false,page='strength.html'}={}){
  const cors={'access-control-allow-origin':'*'},json=x=>({contentType:'application/json',headers:cors,body:JSON.stringify(x)});
  await c.route('**/*',r=>{const u=r.request().url();
   if(u===BASE+page)return r.fulfill({contentType:'text/html',body:read(page)});
+  if(u===BASE+'blank.html')return r.fulfill({contentType:'text/html',body:'<p>other tab'});
   if(u===HOOK){if(r.request().method()==='GET')return r.fulfill(json({status:'ok',workoutLog:sheet,bodyCheckIn:[{Date:'2026-12-12T16:00:00.000Z',Bodyweight_kg:1,Cardio_Mins:12}]}));
    const p=JSON.parse(r.request().postData());posts.push(p);sheet.push(row(p));return r.fulfill(json({status:'ok',setId:p.setId}))}
   return r.abort()});
  const p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(e.message));await p.clock.install({time:T(now)});
- await p.addInitScript(([k,d,h,q])=>{if(!localStorage.getItem('seeded')){localStorage.setItem('seeded','1');if(d&&!localStorage.getItem(k))localStorage.setItem(k,d);localStorage.setItem('joshua_gym_state_v1',JSON.stringify({webhookUrl:h,todayLogs:{'2026-12-13':{A1:[{kg:82.5,reps:10,rpe:9,joint:'Good'}]}}}))}
+ await p.addInitScript(([k,d,h,q])=>{window.Chart=class{destroy(){}};if(!localStorage.getItem('seeded')){localStorage.setItem('seeded','1');if(d&&!localStorage.getItem(k))localStorage.setItem(k,d);localStorage.setItem('joshua_gym_state_v1',JSON.stringify({webhookUrl:h,todayLogs:{'2026-12-13':{A1:[{kg:82.5,reps:10,rpe:9,joint:'Good'}]}}}))}
   if(q){const f=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.includes('_before_'))throw Error('full');return f.call(this,k,v)}}},[KEY,data&&JSON.stringify(data),HOOK,quota]);
  // moves must match the programme, so fill them from the page itself first
  if(data?.session&&!data.session.moves){const q=await c.newPage();await q.goto(BASE+page);await q.evaluate(([k,d])=>{d.session.moves=program[0].map(p=>({...p,goal:p.reps,sets:2,kg:p.inc?'':0,hint:''}));Object.keys(localStorage).filter(x=>x.includes('_before_')).forEach(x=>localStorage.removeItem(x));localStorage.setItem(k,JSON.stringify(d))},[KEY,data]);await q.close()}
- await p.goto(BASE+page);
+ await p.goto(BASE+page);if(page==='strength.html')await p.waitForFunction(()=>!syncing);
  const store=()=>p.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
  return {p,c,posts,sheet,errors,store,saved:async()=>JSON.parse((await store())[KEY]),backups:async()=>Object.entries(await store()).filter(([k])=>k.startsWith(KEY+'_before_')).map(([,v])=>JSON.parse(v)),click:a=>p.click(`[data-a="${a}"]`),dlg:async()=>(await p.locator('dialog').innerText()).replace(/\s+/g,' ')}
 }
@@ -66,5 +67,24 @@ async function test(name,now,data,fn,o){const a=await open(now,data,o);try{await
   assert.equal(await a.p.evaluate(()=>document.getElementById('kpiSets').textContent),'1');
   const t=await a.p.evaluate(()=>{renderWorkoutLog();return document.getElementById('workoutLogBody').textContent});assert.match(t,/2027-01-03/);assert.doesNotMatch(t,/2026-12|2027-01-02/);
   assert.equal(await a.p.evaluate(()=>state.workoutLog.length),11,'old rows stay stored')},{page:'tracker/index.html'});
+ // Codex review findings on c3dc2dc.
+ await test('deferred fresh start: runs once the session ends, before sync, sending nothing old','2027-01-02T09:30',state({session:ses({})}),async a=>{
+  await a.click('cool');await a.p.waitForSelector('[data-a=finish]');await a.click('finish');await a.p.waitForFunction(()=>data.session===null||data.session.end);
+  await a.click('sync');await a.p.waitForTimeout(300);await a.p.clock.runFor(2500);await a.p.waitForFunction(()=>!syncing);
+  assert.equal(a.posts.length,0);assert.equal((await a.saved()).logs.length,0);assert.deepEqual((await a.backups()).map(b=>b.logs.length),[4])});
+ await test('deferred fresh start: also runs when the time limit passes with the page open','2027-01-02T09:30',state({session:ses({})}),async a=>{
+  await a.p.clock.setSystemTime(T('2027-01-02T10:06'));await a.p.clock.runFor(2500);await a.p.waitForFunction(()=>!syncing&&data.logs.length===0);assert.equal((await a.backups()).length,1);assert.equal((await a.saved()).lastStart,START)});
+ await test('another tab saving at the same moment: the new set is not lost','2027-01-08T09:00',null,async a=>{
+  const q=await a.c.newPage();await q.goto(BASE+'blank.html');
+  await q.evaluate(k=>new Promise(ok=>navigator.locks.request(k,()=>{ok();return new Promise(r=>window.release=r)})),KEY);
+  const before=state({session:null}),n=set('SR1-A1',1,70,6,{date:'2027-01-05',at:T('2027-01-05T09:20')});
+  await a.p.evaluate(([k,d])=>localStorage.setItem(k,JSON.stringify(d)),[KEY,before]);await a.p.reload();await a.p.waitForTimeout(300);
+  assert.equal((await a.saved()).logs.length,4,'must wait for the other tab');
+  await q.evaluate(([k,d])=>localStorage.setItem(k,JSON.stringify(d)),[KEY,{...before,logs:[...before.logs,n]}]);await q.evaluate(()=>window.release());
+  await a.p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).logs.length===1,KEY);assert.deepEqual((await a.saved()).logs,[n])});
+ await test('tracker: rows saved one day early by the old version are corrected once','2027-01-04T12:00',null,async a=>{
+  a.sheet.push(row({date:'2027-01-03',week:'Rebuild 1',day:'SR1-A',exId:'SR1-A1',exercise:'Leg press',setNum:1,weightKg:70,reps:12,rpe:6,jointFeel:'Good'}));
+  await a.p.evaluate(h=>localStorage.setItem('joshua_gym_canvas_v1',JSON.stringify({webhookUrl:h,pendingSync:[],bodyCheckIn:[],workoutLog:[{date:'2027-01-02',day:'SR1-A',exId:'SR1-A1',exercise:'Leg press',setNum:1,weightKg:70,reps:12,rpe:6,jointFeel:'Good'}]})),HOOK);
+  await a.p.reload();await a.p.waitForFunction(()=>document.getElementById('kpiSets').textContent==='1')},{page:'tracker/index.html'});
  await browser.close();console.log(pass+' passed, '+fail+' failed (real pages in Chromium; made-up records; simulated Sheet; no real phone, Sheet or network)');process.exitCode=fail?1:0
 })();

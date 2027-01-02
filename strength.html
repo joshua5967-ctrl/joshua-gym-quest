@@ -186,7 +186,7 @@ async function transfer(retry=''){
 }
 let retryKey='';
 async function sync(retry=''){
- if(syncing)return;syncing=true;retryKey='';
+ if(syncing)return;if(hasOld())return freshStart();syncing=true;retryKey='';
  modal('Tracker','<p>Checking your Sheet…</p>');
  try{let count=await transfer(retry);modal('Tracker verified','<p>'+count+' Strength Rebuild sets in your Sheet. All local sets verified.</p>')}
  catch(e){
@@ -207,18 +207,7 @@ try{raw=localStorage.getItem(key);if(raw)data=JSON.parse(raw);if(!data||!data.pl
  return {...p,goal:m.goal,sets:m.sets,kg:m.kg,hint:String(m.hint)}
  })
  }}catch{blocked=true;data={plans:[[],[],[]],logs:[],checks:[]};$('#err').textContent='Storage unavailable. Logging disabled.'}
-// Fresh start: records before this date are moved to a backup on this phone and no longer
-// count or sync. lastStart stays, so the 48-hour rest rule still applies.
-const freshFrom='2027-01-03',old=x=>x.date<freshFrom;
-if(!blocked&&raw&&(data.logs.some(old)||data.checks.some(old)||(data.session&&old(data.session)))){
- const s=data.session,t=s?Date.now()-s.at:0;
- if(!(s&&old(s)&&!s.stop&&!s.end&&t>=0&&t<3540000))try{
- const backup=key+'_before_'+freshFrom+'_'+Date.now();
- localStorage.setItem(backup,raw);if(localStorage.getItem(backup)!==raw||localStorage.getItem(key)!==raw)throw Error();
- const next={...data,plans:[[],[],[]],logs:data.logs.filter(x=>!old(x)),checks:data.checks.filter(x=>!old(x)),session:s&&!old(s)?s:null,lastStart:data.lastStart??s?.at??data.logs.at(-1)?.at};
- const text=JSON.stringify(next);localStorage.setItem(key,text);raw=text;data=next
- }catch{blocked=true;$('#err').textContent='Fresh start could not save a backup. Nothing was removed. Logging disabled.'}
-}
+const freshFrom='2027-01-03',old=x=>x.date<freshFrom,hasOld=()=>data.logs.some(old)||data.checks.some(old)||!!data.session&&old(data.session);
 data.plans=program;let day=data.session?.date===date()?data.session.day:((data.logs.at(-1)?.day??2)+1)%3,idx=0,rpe=null,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0,phase=0,last=0,busy=0;
 function save(){
  if(blocked)throw Error('Storage unavailable.');
@@ -256,6 +245,24 @@ function canRecoverLegacyStop(){
  const checks=data.checks.filter(x=>x.date===s.date&&x.day===s.day&&x.at>=s.at);
  const pause=checks.findLastIndex(x=>x.note==='Paused');
  return pause>=0&&checks.slice(pause+1).some(x=>x.note==='No symptoms')&&checks.at(-1)?.note==='No symptoms';
+}
+// Fresh start: records before freshFrom are moved to a backup on this phone and no longer
+// count or sync. lastStart stays, so the 48-hour rest rule still applies. Waits for a running
+// session to end, and holds the same lock as logging and syncing so no save is overwritten.
+async function freshStart(){
+ if(blocked||syncing||active()||!hasOld())return;
+ syncing=true;
+ const move=()=>{
+ if(localStorage.getItem(key)!==raw)return location.reload();
+ const s=data.session,backup=key+'_before_'+freshFrom+'_'+Date.now();
+ localStorage.setItem(backup,raw);if(localStorage.getItem(backup)!==raw)throw Error();
+ const next={...data,plans:[[],[],[]],logs:data.logs.filter(x=>!old(x)),checks:data.checks.filter(x=>!old(x)),session:s&&!old(s)?s:null,lastStart:data.lastStart??s?.at??data.logs.at(-1)?.at};
+ const text=JSON.stringify(next);localStorage.setItem(key,text);raw=text;data=next;data.plans=program;
+ if(!session()){day=((data.logs.at(-1)?.day??2)+1)%3;idx=0}
+ };
+ try{if(navigator.locks)await navigator.locks.request(key,move);else move()}
+ catch{blocked=true;$('#err').textContent='Fresh start could not save a backup. Nothing was removed. Logging disabled.'}
+ finally{syncing=false;renderedDate=date();draw()}
 }
 function cooldown(){
  if(!live()||session().cool)return;
@@ -378,7 +385,7 @@ function tick(){
  const cd=$('#count');if(cd)cd.textContent=clock(remaining());if(!t.hidden&&t.querySelector('#status')){t.querySelector('#status').textContent=sec>0&&!label?'Rest '+clock(sec):elapsed()>=3000?'Cool down soon':'Session';t.querySelector('#duration').textContent=clock(elapsed());return}
  t.hidden=false;t.innerHTML=`<div class="timer row"><span id=status>${sec>0&&!label?'Rest '+clock(sec):elapsed()>=3000?'Cool down soon':'Session'}</span>${'<b id=duration>'+clock(elapsed())+'</b>' }</div>`
 }
-setInterval(tick,1000);
+setInterval(()=>{tick();freshStart()},1000);
 function modal(title,body){dlg.innerHTML=`<div class=row><h2>${title}</h2>${btn('close','✕','')}</div>${body}`;if(!dlg.open)dlg.showModal()}
 function safeRaw(){try{return localStorage.getItem(key)}catch{return raw}}
 function history(){
@@ -484,5 +491,5 @@ document.addEventListener('click',e=>{
  }else guarded()
 });
 let renderedDate=date();setInterval(()=>{if(!syncing&&renderedDate!==date()){renderedDate=date();dlg.close();draw()}},1000);
-window.addEventListener('storage',e=>{if(e.key===key||!e.key){if(syncing){blocked=true;$('#err').textContent='Storage changed. Reload before continuing.'}else location.reload()}});draw();
+window.addEventListener('storage',e=>{if(e.key===key||!e.key){if(syncing){blocked=true;$('#err').textContent='Storage changed. Reload before continuing.'}else location.reload()}});freshStart();draw();
 </script></html>
