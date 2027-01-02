@@ -1,0 +1,48 @@
+PASS Every weighted exercise has a positive conservative trial
+PASS All 23 exercises have weight or bodyweight advice
+PASS Leg press uses total added plates, not per side
+PASS Incline dumbbell press is per dumbbell
+PASS Other dumbbell movements use per-dumbbell units
+PASS Cable and machine weights are machine settings
+PASS Bodyweight is zero added load
+PASS Existing adaptive load is displayed without changing it
+PASS Above-target first leg-press set suggests lower trial, not 90 kg
+PASS Above-target dumbbell entry suggests conservative starting load
+PASS Above-target known weight reduces by 10 percent or more
+PASS On-target lower load stays held without increasing
+PASS On-target load above trial returns to trial without increasing
+PASS Sensitive set recommends stopping
+PASS Rendered recommendation is explicit and keeps actual-entry reminder
+PASS All three days plan rows show advice
+PASS Recommendation never writes actual log or local storage
+PASS Above-target real recorded kg and RPE are preserved, modal recommends lower load
+PASS No network calls or production writes
+19 passed, 0 failed (isolated VM; actual mobile interface and production sheet not exercised)
+PASS legacy accidental case eligible only after no-symptoms check
+PASS no post-stop check-in
+PASS latest check is another pause
+PASS new symptom stop cannot recover
+PASS new effort stop cannot recover
+PASS new sensitive stop cannot recover
+PASS old Sensitive log cannot recover
+PASS no completed set cannot recover
+PASS not warmed cannot recover
+PASS already cooling cannot recover
+PASS finished session cannot recover
+PASS recovery already used cannot repeat
+PASS wrong date cannot recover
+PASS wrong day cannot recover
+PASS pause audit entry missing
+PASS 53-minute lift cutoff remains enforced
+PASS blocked storage cannot recover
+PASS sync running cannot recover
+PASS opening recovery confirmation preserves session
+PASS confirm keeps original time and exact logs and moves to next lift
+PASS check-in Save redraws without clearing the stop
+PASS pain button opens confirmation and Cancel preserves session
+PASS confirm symptoms stores reason and remains stopped
+PASS check-in Yes or unsure remains a safety stop
+PASS above-target Stop remains blocked from recovery
+PASS Sensitive logging still stores set then stops
+PASS no network and timer Stop button removed
+27 passed, 0 failed (isolated JavaScript simulation; no real device or Sheet access)

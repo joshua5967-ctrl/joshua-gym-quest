@@ -1,0 +1,16 @@
+# Gym Quest weight recommendations — candidate 2027.01.02.2
+
+Objective: display suggested starting loads in Strength Rebuild for all exercises, including units; offer a lower recommendation after an above-target set, and preserve actual entries and safety stops. User approved preparation; publication reserved pending explicit approval. No production writes. Independent review and installed phone verification pending.
+
+Baseline: live main commit 72dbd21dc579714c8ca2e29839ecba7ae99f2237. Scratch directory is not a Git checkout. Verified source copies against exact GitHub blob hashes. No other project or writer touched. Candidate changes three files only: strength.html, index.html and sw.js. Version change allows the normal app update check and replaces previous own service worker cache namespace.
+
+Recommendation method: conservative initial trial weights for all 16 loaded movements; 7 bodyweight movements say 0 kg added. Trials are coach-selected estimates informed by existing tracker targets where comparable, not measured safe working loads. Different machines vary; choose an available load no higher than the recommendation and record actual kg. Subsequent advice uses the existing adaptive starting load where available, holds or reduces after logged sets, and recommends at least a 10% reduction after above-cap effort (possibly more for uncalibrated first trials). Existing progression and RPE caps remain unchanged. Actual kg input remains distinct, no synthetic set logging. Per dumbbell for DB movements, combined added plates for leg press, machine setting for machine/cable moves. No tracker editing or correction of potentially ambiguous existing entries.
+
+Verification: Node v24.24.0 syntax checks of both index scripts, strength script and service worker; 19 advice VM tests and 27 prior recovery regression VM tests passed. Patch applies cleanly to frozen baseline. No real phone UI or production sync exercised. Tests use mocked storage/network/time and synthetic fixtures only. Actual machine increments and current B/C loads unverified. The user may be mid-session; do not ask them to refresh until it has ended.
+
+Reviewer objective: verify recommendations cannot be written as actual values or advance loads beyond existing RPE/progression logic, display unit semantics correctly, retain the safety stop and 59-minute timer, and avoid stale update or local state changes. Owner controls review and publication. If accepted and explicitly approved, update the three intended files atomically from the pinned main revision; verify published version and app after deployment. No live logging tests.
+
+Base Git blobs: index 1ca0dcd605e778734c2d39d87882ba5928138b79; strength ff0d6fb3d86e31b4b81d2fa76d126d3fd57c443a; sw 2de22f730a3e0c86c34f2d55052d279d0cabacbc.
+Candidate Git blobs: index 9b0a2240f2b60023bc44107f8980151ca8d036bd; strength 21f6e5175397873159bf4342d712ae0cb9125611; sw f19263d29265ca5c23c35ba4d4e9a37945e4901b.
+
+Reproduce: apply patch to exact main files in an isolated weight-candidate folder; extract inline JS scripts (strength.script0.js, index.script0.js and index.script1.js), run node --check on each and sw.js; from parent folder run node weight-advice-test.cjs and node weight-recovery-test.cjs.
