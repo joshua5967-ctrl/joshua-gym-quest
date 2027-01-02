@@ -123,10 +123,12 @@ function localDay(v){
  const dt=new Date(str);
  return Number.isFinite(dt.getTime())?dt.toLocaleDateString('sv-SE',{timeZone:'Asia/Kuala_Lumpur'}):''
 }
+// Google Sheets turns the text 3-1-1 into the date 1 March 2001. Accept only that exact date.
+function sameTempo(v,t){return v===t||(t==='3-1-1'&&v==='2001-02-28T16:00:00.000Z')}
 function exists(rows,p){
  const hits=rows.filter(r=>r.Set_ID===p.setId||(localDay(r.Date)===p.date&&r.Exercise_ID===p.exId&&+r.Set_Num===p.setNum));
  if(!hits.length)return false;
- const r=hits[0];if(hits.length!==1||localDay(r.Date)!==p.date||r.Set_ID!==p.setId||r.Exercise_ID!==p.exId||r.Day!==p.day||r.Exercise!==p.exercise||+r.Set_Num!==p.setNum||Number(r.Reps)!==p.reps||Number(r.RPE)!==p.rpe||r.Joint_Feel!==p.jointFeel||!['number','string'].includes(typeof r.Weight_kg)||!String(r.Weight_kg).trim()||Number(r.Weight_kg)!==p.weightKg||r.Week!==p.week||r.Tempo_Note!==p.tempoNote||r.Notes!==p.notes)throw Error('Conflicting row. Review the Sheet.');
+ const r=hits[0];if(hits.length!==1||localDay(r.Date)!==p.date||r.Set_ID!==p.setId||r.Exercise_ID!==p.exId||r.Day!==p.day||r.Exercise!==p.exercise||+r.Set_Num!==p.setNum||Number(r.Reps)!==p.reps||Number(r.RPE)!==p.rpe||r.Joint_Feel!==p.jointFeel||!['number','string'].includes(typeof r.Weight_kg)||!String(r.Weight_kg).trim()||Number(r.Weight_kg)!==p.weightKg||r.Week!==p.week||!sameTempo(r.Tempo_Note,p.tempoNote)||r.Notes!==p.notes)throw Error('Conflicting row. Review the Sheet.');
  return true
 }
 async function transfer(retry=''){

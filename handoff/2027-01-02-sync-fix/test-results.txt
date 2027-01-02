@@ -1,0 +1,17 @@
+PASS reply carries 3-1-1 as the same date the live Sheet holds
+     app says: Tracker verified ✕ 14 Strength Rebuild sets in your Sheet. All local sets verified. | rows in Sheet 14, posted 12, marked verified 14
+PASS 2 Jan case: two rows already in Sheet, twelve on phone; all 14 verified once
+PASS fresh workout: 14 sets sent once each
+PASS plain-text tempo column also verifies
+PASS lost reply after the Sheet saved: no duplicate on next sync
+PASS attempted but absent set: asks first, retry adds one row
+PASS real mismatch still stops: different weight
+PASS real mismatch still stops: different reps
+PASS real mismatch still stops: a different tempo date
+PASS real mismatch still stops: tempo 4-1-1
+PASS real mismatch still stops: blank tempo
+PASS real mismatch still stops: other tempo text
+PASS duplicate rows in Sheet still stop
+PASS plank (tempo Hold) does not accept the date
+PASS wrong Sheet: nothing is sent
+15 passed, 0 failed (real page in Chromium; simulated Sheet; no real phone, Sheet or network)
