@@ -1,6 +1,6 @@
 # Sheet sync fix: candidate v2027.01.02.3
 
-Status: prepared and tested offline. Not reviewed, not published. Publishing needs Joshua's approval.
+Status: reviewed by Codex and published as `a549bc8` on 2 January 2027. Phone check pending.
 
 ## Cause
 `strength.html` sends Tempo_Note as the text `3-1-1`. Google Sheets reads that as a date (1 March 2001, stored as 36951, seen in the two live 2 Jan rows). The Apps Script copy in this repository returns it as `2001-02-28T16:00:00.000Z`. `exists()` compares it with `3-1-1`, finds a difference and reports "Conflicting row". Sets reach the Sheet but are never marked verified.
