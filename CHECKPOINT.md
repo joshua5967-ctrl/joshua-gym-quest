@@ -2,10 +2,14 @@
 
 **Last Checkpoint:** 2027-01-02 MYT  
 **Repository:** `joshua5967-ctrl/joshua-gym-quest` (`main`)  
-**Status:** v2027.01.02.3 (Sheet sync fix) merged as `a549bc8` and deployed by GitHub Pages on 2 January 2027; see the next section. Weight recommendations v2027.01.02.2 are prepared and tested, **not published**. Claude leads and builds, Codex reviews, Joshua approves.
+**Status:** v2027.01.02.4 (weight suggestions and fresh start from 3 January 2027) merged as `1781ee5` and deployed by GitHub Pages on 2 January 2027; see the next section. Phone check pending. Claude leads and builds, Codex reviews, Joshua approves.
 
-## Pending weight suggestions and fresh start (2 January 2027 MYT)
-- Candidate v2027.01.02.4 is built on the v2027.01.02.3 release. It corrects next-session suggestions above the first trial and, at Joshua's request, restarts records from 3 January 2027 with the old ones kept as a backup. Prepared and tested offline; independent review, release approval and phone verification are pending. It replaces v2027.01.02.2. See [candidate checkpoint](handoff/2027-01-02-next-session-weights/checkpoint.md).
+## Released: weight suggestions and fresh start v2027.01.02.4 (2 January 2027 MYT)
+- Next-session suggestions no longer go above the first trial after an above-target session, and records restart from 3 January 2027 with the old ones kept as a backup. Replaces v2027.01.02.2. [Pull request 2](https://github.com/joshua5967-ctrl/joshua-gym-quest/pull/2), release commit `1781ee5394a22afeb9433a68523a2f84c16b24d5`.
+- 96 offline checks passed. Codex reviewed `6ab19b1` and found no major issues. Joshua approved publication. The merged files match the reviewed commit, and the five live app files match `main`.
+- Sheet: the Dashboard totals and the Adaptive_Progression "Last" columns now count only rows dated on or after the date in Dashboard J5 (3 January 2027). Tested on a backup copy first: start dates of 13 December, 2 January and 3 January gave the expected totals. No rows were changed or deleted. The private backup copy keeps the original formulas.
+- Adaptive_Progression still lists the older programme (for example leg press 80 kg). Follow the app for Strength Rebuild weights.
+- Still pending: the update and the fresh start on Joshua's phone, then "All local sets verified" after the first workout from 4 January. See the [notes](handoff/2027-01-02-next-session-weights/checkpoint.md).
 
 ## Released: Sheet sync fix v2027.01.02.3 (2 January 2027 MYT)
 - Fixes the false "Conflicting row" message caused by Google Sheets storing tempo 3-1-1 as a date. [Pull request 1](https://github.com/joshua5967-ctrl/joshua-gym-quest/pull/1), release commit `a549bc846eb0c8bdf68a29360239b1dd459b5b3f`.

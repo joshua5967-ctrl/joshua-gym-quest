@@ -1,6 +1,6 @@
-# Weight suggestions and fresh start: candidate v2027.01.02.4
+# Weight suggestions and fresh start: v2027.01.02.4
 
-Status: prepared and tested offline on the v2027.01.02.3 release (main 625e12a). Codex reviewed `c3dc2dc`, `378585c` and `f7c79fa`; its findings are dealt with below. See pull request 2 for the latest review. Not published. Publishing needs Joshua's approval. Replaces the unpublished v2027.01.02.2 candidate.
+Status: released on 2 January 2027 as `1781ee5` (pull request 2) with Joshua's approval. Codex reviewed `c3dc2dc`, `378585c` and `f7c79fa` with findings, dealt with below, then `6ab19b1` with no major issues. Phone check pending. Replaces the unpublished v2027.01.02.2 candidate.
 
 ## Problem
 After an above-target first session, `prescription()` suggested 90% of the heavy load even when that was above the first trial. Leg press: 90 kg gave 81 kg next session, against a 70 kg trial. The live app pre-fills 81 in the kg box. All 16 weighted exercises had the same flaw.
