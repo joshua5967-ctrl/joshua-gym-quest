@@ -4,6 +4,11 @@
 **Repository:** `joshua5967-ctrl/joshua-gym-quest` (`main`)  
 **Status:** Live app v2027.01.02.1, app source last changed at `72dbd21dc579714c8ca2e29839ecba7ae99f2237`. Weight recommendations v2027.01.02.2 are prepared and tested, **not published**. This checkpoint commit updates documentation and handoff artifacts only; live app files are unchanged. Joshua requested a transfer to Claude as project lead; receipt and acceptance are not yet confirmed.
 
+## Pending Sheet sync fix (2 January 2027 MYT)
+- Candidate v2027.01.02.3 fixes the false "Conflicting row" message caused by Google Sheets storing tempo 3-1-1 as a date. Prepared and tested offline; independent review, release approval and phone verification are pending. See [candidate checkpoint](handoff/2027-01-02-sync-fix/checkpoint.md).
+- It does not include the weight recommendations candidate, which must be rebased afterwards.
+- Work now runs in cloud tools at Joshua's request. The computer-based publishing steps below are historical.
+
 ## Current checkpoint and next actions — 2 January 2027 MYT
 
 ### Live app and completed accidental-stop fix
