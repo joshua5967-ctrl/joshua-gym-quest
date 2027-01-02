@@ -1119,15 +1119,18 @@ function doGet() {
       }
     }
 
-    async function pullFromSheet() {
+    async function pullFromSheet(auto) {
       if (!state.webhookUrl) {
         openSyncModal();
         showToast('Paste your Apps Script Web App URL first', true);
         return;
       }
       try {
+        const local = () => JSON.stringify([state.workoutLog, state.bodyCheckIn]), before = local();
         const res = await fetch(state.webhookUrl);
         const data = await res.json();
+        // Something was entered during the automatic refresh: keep it and try again next time.
+        if (auto === 'auto' && local() !== before) return;
         if (Array.isArray(data.workoutLog)) {
           state.workoutLog = data.workoutLog.map(r => ({
             date: sheetDay(r.Date),
@@ -1476,7 +1479,7 @@ function doGet() {
     switchTab(state.activeTab || 'Dashboard');
     renderAll();
     // Rows pulled by older versions were saved one day early. Pull once to correct them.
-    if (!state.sheetDaysFixed && state.webhookUrl && state.workoutLog.length && !(state.pendingSync || []).length) pullFromSheet();
+    if (!state.sheetDaysFixed && state.webhookUrl && state.workoutLog.length && !(state.pendingSync || []).length) pullFromSheet('auto');
 
     // Auto-refresh immediately when returning from Gym Quest or when another tab updates localStorage
     window.addEventListener('storage', (e) => {

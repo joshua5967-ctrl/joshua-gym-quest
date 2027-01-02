@@ -86,5 +86,12 @@ async function test(name,now,data,fn,o){const a=await open(now,data,o);try{await
   a.sheet.push(row({date:'2027-01-03',week:'Rebuild 1',day:'SR1-A',exId:'SR1-A1',exercise:'Leg press',setNum:1,weightKg:70,reps:12,rpe:6,jointFeel:'Good'}));
   await a.p.evaluate(h=>localStorage.setItem('joshua_gym_canvas_v1',JSON.stringify({webhookUrl:h,pendingSync:[],bodyCheckIn:[],workoutLog:[{date:'2027-01-02',day:'SR1-A',exId:'SR1-A1',exercise:'Leg press',setNum:1,weightKg:70,reps:12,rpe:6,jointFeel:'Good'}]})),HOOK);
   await a.p.reload();await a.p.waitForFunction(()=>document.getElementById('kpiSets').textContent==='1')},{page:'tracker/index.html'});
+ await test('tracker: a set entered during the automatic refresh is kept','2027-01-04T12:00',null,async a=>{
+  await a.p.evaluate(h=>localStorage.setItem('joshua_gym_canvas_v1',JSON.stringify({webhookUrl:h,pendingSync:[],bodyCheckIn:[],workoutLog:[{date:'2027-01-02',exId:'A1',setNum:1,weightKg:70,reps:12,rpe:6,jointFeel:'Good'}]})),HOOK);
+  let go;const wait=new Promise(r=>go=r);await a.p.route(HOOK,async r=>{await wait;return r.fallback()});
+  await a.p.reload();await a.p.waitForFunction(()=>state.workoutLog.length>0);
+  await a.p.evaluate(()=>{state.workoutLog.push({date:'2027-01-04',exId:'A2',setNum:1,weightKg:15,reps:10,rpe:6,jointFeel:'Good'});saveState()});
+  const done=a.p.waitForResponse(HOOK);go();await done;await a.p.waitForTimeout(300);
+  assert(await a.p.evaluate(()=>state.workoutLog.some(r=>r.date==='2027-01-04')));assert(!await a.p.evaluate(()=>state.sheetDaysFixed))},{page:'tracker/index.html'});
  await browser.close();console.log(pass+' passed, '+fail+' failed (real pages in Chromium; made-up records; simulated Sheet; no real phone, Sheet or network)');process.exitCode=fail?1:0
 })();
