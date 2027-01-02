@@ -4,6 +4,9 @@
 **Repository:** `joshua5967-ctrl/joshua-gym-quest` (`main`)  
 **Status:** v2027.01.02.3 (Sheet sync fix) merged as `a549bc8` and deployed by GitHub Pages on 2 January 2027; see the next section. Weight recommendations v2027.01.02.2 are prepared and tested, **not published**. Claude leads and builds, Codex reviews, Joshua approves.
 
+## Pending weight suggestions and fresh start (2 January 2027 MYT)
+- Candidate v2027.01.02.4 is built on the v2027.01.02.3 release. It corrects next-session suggestions above the first trial and, at Joshua's request, restarts records from 3 January 2027 with the old ones kept as a backup. Prepared and tested offline; independent review, release approval and phone verification are pending. It replaces v2027.01.02.2. See [candidate checkpoint](handoff/2027-01-02-next-session-weights/checkpoint.md).
+
 ## Released: Sheet sync fix v2027.01.02.3 (2 January 2027 MYT)
 - Fixes the false "Conflicting row" message caused by Google Sheets storing tempo 3-1-1 as a date. [Pull request 1](https://github.com/joshua5967-ctrl/joshua-gym-quest/pull/1), release commit `a549bc846eb0c8bdf68a29360239b1dd459b5b3f`.
 - 15 sync checks and 27 recovery checks passed offline. Codex reviewed `52dd2fa` and found no major issues; it did not state its model. Joshua approved publication. The merged files match the reviewed commit, and the GitHub Pages deployment succeeded.

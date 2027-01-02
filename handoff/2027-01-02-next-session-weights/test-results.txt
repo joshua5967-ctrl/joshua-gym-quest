@@ -1,0 +1,50 @@
+next-session-test.cjs
+     kg box 70 | panel: Suggested starting load 70 kg total added plates RPE 5–6 · round down to an available weight. Enter actual kg.
+PASS 90 kg above target on first trial: next session shows 70 kg in box, panel and plan
+PASS every weighted exercise: far too heavy first session never suggests above its first trial
+PASS just above trial: the 10% reduction still applies when it is lower
+PASS below trial and still above target: goes lower, never up to the trial
+PASS Sensitive first session at 90 kg: next is 70 kg, not 81 kg
+PASS second session also above target: keeps reducing
+PASS suggestion ignored twice: still held at trial until an on-target set
+PASS on target above 70 kg: load is held, not pulled back to 70
+PASS no permanent cap: proven 100 kg, then 110 above target gives the usual 10% (99)
+PASS no permanent cap: increase above 70 kg is still offered after top reps
+PASS big jump after an on-target weight: returns to that weight, not above it
+PASS a 0 kg entry is not treated as a proven weight
+PASS bodyweight exercise above target stays at 0 kg
+PASS same movement on another day keeps its own history (A4 and C4)
+PASS first ever session: box stays empty, panel gives the 70 kg trial
+PASS same session: 90 kg at RPE 8 is saved as entered and advice says 70 kg
+PASS next session: entering a different weight saves what was entered
+PASS session started before the update keeps its frozen targets
+PASS entry box says kg in each hand
+19 passed, 0 failed (real page in Chromium; made-up history; no real phone, Sheet or network)
+
+fresh-start-test.cjs
+PASS old records stop counting, and one exact backup is kept
+PASS first suggestion after fresh start is 70 kg, Week 1, two sets
+PASS 48-hour rest still applies after the fresh start
+PASS rest rule survives even if the start time was missing
+PASS unsent 2 January sets never reach the Sheet
+PASS sync connection is kept, and a new set is sent and verified
+PASS sets from 3 January on are kept when older ones are moved
+PASS runs once: reopening makes no second backup and keeps new sets
+PASS if the backup cannot be saved, nothing is removed and nothing is sent
+PASS a session still running is not cut off
+PASS new phone with no records: no backup, no change
+PASS at 53 min the app says why lifting ended; 59-min limit unchanged
+PASS tracker: old Sheet rows are not counted, new ones are, on the right date
+PASS deferred fresh start: runs once the session ends, before sync, sending nothing old
+PASS deferred fresh start: also runs when the time limit passes with the page open
+PASS another tab saving at the same moment: the new set is not lost
+16 passed, 0 failed (real pages in Chromium; made-up records; simulated Sheet; no real phone, Sheet or network)
+
+sync-tempo-test.cjs (dates moved one week)
+15 passed, 0 failed (real page in Chromium; simulated Sheet; no real phone, Sheet or network)
+
+weight-advice-test.cjs (one label updated)
+19 passed, 0 failed (isolated VM; actual mobile interface and production sheet not exercised)
+
+weight-recovery-test.cjs
+27 passed, 0 failed (isolated JavaScript simulation; no real device or Sheet access)

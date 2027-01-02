@@ -1,7 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#091222"><title>Joshua · Gym Quest</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080f1c;color:#f5f9ff;font:15px/1.4 system-ui,sans-serif;color-scheme:dark;--blue:#65ccff;--line:#283b55;--mut:#a2b6d1}main,header{max-width:510px;margin:auto;padding:0 16px}main{padding-bottom:36px}header,.row,nav,.step,.group{display:flex;align-items:center;gap:8px}header,.row,.step{justify-content:space-between}header{height:70px}header strong{font-size:20px;letter-spacing:-.9px}header strong span{color:var(--blue)}header svg{vertical-align:-8px;margin-right:8px}button,input,select{font:inherit;color:inherit;background:#16243a;border:1px solid var(--line);border-radius:13px;min-height:44px;padding:8px 12px;min-width:0;font-weight:650;touch-action:manipulation}button{cursor:pointer;transition:transform .15s,background .18s}button:active{transform:scale(.96)}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--blue)}button svg{vertical-align:-4px}nav{background:#101b2f;border-radius:16px;padding:4px;gap:3px}nav button{flex:1;background:none;color:var(--mut);border:0;padding:6px;font-size:15px}nav button small{display:block;font-weight:500;font-size:11px}nav .active,.primary{background:linear-gradient(116deg,#2568ed,#0685db);color:white;box-shadow:0 5px 18px #027aff23}.primary{border:0;width:100%;font-size:17px;min-height:53px;margin-top:12px}.tag{font-weight:750;color:var(--blue);font-size:11px;letter-spacing:1.6px;text-transform:uppercase}h1,h2,p{margin:0}h1{font-size:25px;line-height:1.15;letter-spacing:-.85px;overflow-wrap:anywhere}h2{font-size:18px}p,small{color:var(--mut);font-size:13px}section,.tile,dialog{border-radius:22px;border:1px solid var(--line);background:#111e32}section{margin:14px 0 10px;overflow:hidden}.stage{position:relative;background:radial-gradient(ellipse at 50% 90%,#165895 0,#10305c 42%,#101e38 85%);isolation:isolate}.stage:before{content:"";position:absolute;inset:0;background:linear-gradient(#6198d412 1px,transparent 1px),linear-gradient(90deg,#6198d412 1px,transparent 1px);background-size:26px 26px;z-index:-1;mask-image:linear-gradient(black,transparent)}.stage>svg{display:block;width:100%;height:clamp(185px,27vh,255px)}.stage button,.stage .tag{position:absolute;top:12px;right:12px;background:#0b1a30b3;border-radius:30px;padding:7px;min-width:40px;min-height:40px}.stage .tag{left:12px;right:auto;min-height:0;font-size:10px;letter-spacing:1px;padding:6px 10px}.pad{padding:16px}.dots{display:flex;gap:5px;margin-top:12px}.dots i{flex:1;height:5px;border-radius:5px;background:#314560}.dots .filled{background:#56e0bf;animation:fill .4s ease-out;transform-origin:left}.dots .current{background:#4fbefc}.tile{padding:13px;margin-top:10px;border-radius:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.step{background:#0b1627;border:1px solid #273953;border-radius:14px;padding:4px;gap:0}.step button{padding:0;width:40px;font-size:22px;border-radius:11px;flex-shrink:0}.step input{min-width:0;padding:0;background:none;border:0;width:100%;font-size:21px;text-align:center;appearance:textfield;font-variant-numeric:tabular-nums}.step input::-webkit-inner-spin-button{appearance:none}label{display:block;color:var(--mut);font-size:13px;margin:13px 0 5px;font-weight:600}label input,label select{display:block;width:100%;font-size:16px;color:white;margin-top:6px}.text{background:none;color:var(--blue);border:0;padding:6px;font-size:14px}.soft{color:var(--mut)}.danger{color:#ffb79e}.group>*{flex:1;padding:5px;font-size:14px}.chosen{background:#183e66;border-color:#4aaff5;color:#9bddff}.row .group{flex:1}.plain{background:none;border:0;padding:0;color:white}.timer{margin:10px 0 0;background:#10303d;border:1px solid #1b5664;padding:10px 12px;border-radius:14px;color:#7af3d3}.timer b{font-variant-numeric:tabular-nums;font-size:21px}.timer button{background:#123845}.bottom{margin-top:8px}.bottom button{font-size:13px}dialog{padding:20px;width:min(94vw,455px);color:white;max-height:91dvh}dialog::backdrop{background:#020818c9;backdrop-filter:blur(5px)}dialog p{margin:9px 0;overflow-wrap:anywhere}dialog button{font-size:14px}.list{width:100%;margin-top:7px;text-align:left;overflow-wrap:anywhere}.success{color:#77edd0}.metric{font-size:21px;font-weight:750}.enter{animation:in .28s ease-out}.tiny{font-size:12px}#err{color:#ffba91}.banner{margin:14px 0 0}.full{width:100%}details summary{cursor:pointer;padding:12px 0;color:var(--blue)}@keyframes in{from{opacity:.35;transform:translateY(6px)}}@keyframes fill{from{transform:scaleX(.1)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(max-width:370px){main,header{padding-inline:10px}.pad{padding:12px}.step button{width:32px}.step input{font-size:17px}.bottom button{padding:4px}.grid{gap:6px}h1{font-size:22px}.stage>svg{height:178px}}@media(max-height:710px){header{height:58px}.stage>svg{height:156px}.pad{padding-block:12px}}
-.arc{animation:progress .65s ease-out}@keyframes progress{from{stroke-dashoffset:465}}@media(prefers-reduced-motion:reduce){.arc{animation:none}}input{min-width:0}.grid>*{min-width:0}#rpes .group{display:grid;grid-template-columns:repeat(5,1fr)}.tag{font-weight:700}dialog small{display:block}.list small{margin-top:3px}button:disabled{opacity:.45} .tag{overflow-wrap:anywhere}</style>
+.arc{animation:progress .65s ease-out}@keyframes progress{from{stroke-dashoffset:465}}@media(prefers-reduced-motion:reduce){.arc{animation:none}}input{min-width:0}.grid>*{min-width:0}#rpes .group{display:grid;grid-template-columns:repeat(5,1fr)}.tag{font-weight:700}dialog small{display:block}.list small{margin-top:3px}button:disabled{opacity:.45} .tag{overflow-wrap:anywhere}.load-advice{margin:12px 0 2px;padding:10px 12px;border:1px solid #28566a;border-radius:12px;background:#10303d}.load-advice small,.load-advice strong{display:block}.load-advice strong{color:#7af3d3;font-size:19px;margin:3px 0;overflow-wrap:anywhere}</style>
 <header><strong><svg width="33" height="33" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#207cf2"/><g transform="rotate(-30 17 17)" stroke="white" stroke-width="3" stroke-linecap="round"><path d="M5 17H29M8 13V21M12 10V24M22 10V24M26 13V21"/></g></svg>Gym<span>Quest</span></strong><button data-a="history"><svg width=18 height=18 viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M3 3v6h6M3 9a9 9 0 1 1 0 6M12 7v5l4 2"/></svg> History</button></header>
 <main><nav></nav><div id=err role=alert></div><div id=content></div></main><dialog></dialog>
 <script>
@@ -38,9 +38,35 @@ program.forEach((list,d)=>list.forEach(([name,reps,rest,cue,art,inc,maxSets=2,un
  list[i]={id:'SR1-'+'ABC'[d]+(i+1),name,reps,rest,cue,art,inc,maxSets,unit,optional,each:name.toLowerCase().includes('dumbbell'),top:inc&&unit==='reps'?(reps===10?12:15):reps}
 }));
 const allMoves=program.flat(), finishMins=d=>d===1?5:6;
+// Conservative first-session trials (kg); these are suggestions, never logged values.
+// Same exercises use light estimates informed by prior tracker targets; unfamiliar
+// machines have an uncalibrated low trial. Select the nearest available load at or below it.
+const trialKg=Object.freeze({
+ 'SR1-A1':70,'SR1-A2':15,'SR1-A3':35,'SR1-A4':27.5,'SR1-A5':5,'SR1-A6':30,
+ 'SR1-B2':30,'SR1-B3':30,'SR1-B5':15,'SR1-B6':7.5,
+ 'SR1-C2':10,'SR1-C3':20,'SR1-C4':27.5,'SR1-C5':30,'SR1-C6':10,'SR1-C8':7.5
+});
+function loadAdvice(p,last,cap){
+ if(!p.inc)return {label:'Starting load',value:'Bodyweight · 0 kg added',note:'Keep the movement comfortable.'};
+ const known=typeof p.kg==='number'&&Number.isFinite(p.kg)&&p.kg>=0;
+ const base=known?p.kg:trialKg[p.id];
+ const unit=p.each?'kg per dumbbell':p.id==='SR1-A1'?'kg total added plates':'kg machine setting';
+ if(!Number.isFinite(base))return {label:'Starting trial',value:'Lightest available setting',note:'Record the actual kg used.'};
+ let kg=base,label=known?'Suggested starting load':'Conservative starting trial';
+ if(last?.joint==='Sensitive')return {label:'Joint sensitive',value:'Stop for today',note:'Do not increase load.'};
+ if(last&&Number.isFinite(last.kg)&&last.kg>=0){
+  if(last.rpe>cap){kg=Math.min(base,num(last.kg*.9));label='Reduce load'}
+  else {kg=Math.min(base,last.kg);label=last.kg>base?'Return to suggested load':'Hold load'}
+ }
+ return {label,value:num(kg)+' '+unit,note:'RPE '+Math.max(1,cap-1)+'–'+cap+' · round down to an available weight. Enter actual kg.'};
+}
+function advicePanel(p,last,cap){
+ const a=loadAdvice(p,last,cap);
+ return '<div class="load-advice"><small>'+esc(a.label)+'</small><strong>'+esc(a.value)+'</strong><small>'+esc(a.note)+'</small></div>';
+}
 function prescription(p){
  const today=date(),past=data.logs.filter(l=>l.id===p.id&&l.date<today), prev=past.at(-1);
- let kg=p.inc?'':0,sets=2,reps=p.reps,hint=p.inc?'Find an easy load. Enter actual kg.':'Bodyweight';
+ let kg=p.inc?'':0,sets=2,reps=p.reps,hint=p.inc?'Start with the trial below. Record actual kg.':'Bodyweight';
  if(prev){
  const group=past.filter(l=>l.date===prev.date);
  kg=prev.kg;sets=prev.target;
@@ -48,7 +74,10 @@ function prescription(p){
  &&!data.checks.some(x=>x.at>=group[0].at&&x.note==='Paused');
  reps=prev.goal;hint='Hold your last target';
  if(group.some(l=>l.joint!=='Good'||l.rpe>prev.cap)){
- kg=num(kg*.9);hint='Ease back · round down or stop';sets=2;reps=p.reps
+ // Ease back, but never above the heaviest load already done on target. Until one
+ // exists, the first trial is the limit. On-target sets lift that limit, so it is not a cap.
+ const proven=past.filter(l=>l.kg>0&&l.joint==='Good'&&l.rpe<=l.cap).map(l=>l.kg);
+ kg=num(Math.min(kg*.9,proven.length?Math.max(...proven):trialKg[p.id]??Infinity));hint='Ease back · round down or stop';sets=2;reps=p.reps
  }else if(ok&&prev.week<6&&Date.now()-prev.at>=172800000){
  if(sets<p.maxSets){sets++;hint='Extra set if recovered'}
  else if(reps<p.top){reps++;hint='Try one more rep if recovered'}
@@ -152,12 +181,12 @@ async function transfer(retry=''){
  if(missing){const err=Error('Previously attempted set still absent.');err.missing=missing;throw err}
  if(problem)throw Error(problem);
  for(const l of data.logs){if(!exists(rows,payload(l)))throw Error('A previously verified set is missing. Check the Sheet.')}
- return rows.filter(r=>allMoves.some(p=>p.id===r.Exercise_ID)&&r.Set_ID===localDay(r.Date)+'|'+r.Exercise_ID+'|S'+r.Set_Num).length
+ return rows.filter(r=>allMoves.some(p=>p.id===r.Exercise_ID)&&localDay(r.Date)>=freshFrom&&r.Set_ID===localDay(r.Date)+'|'+r.Exercise_ID+'|S'+r.Set_Num).length
  })
 }
 let retryKey='';
 async function sync(retry=''){
- if(syncing)return;syncing=true;retryKey='';
+ if(syncing)return;if(hasOld())return freshStart();syncing=true;retryKey='';
  modal('Tracker','<p>Checking your Sheet…</p>');
  try{let count=await transfer(retry);modal('Tracker verified','<p>'+count+' Strength Rebuild sets in your Sheet. All local sets verified.</p>')}
  catch(e){
@@ -178,6 +207,7 @@ try{raw=localStorage.getItem(key);if(raw)data=JSON.parse(raw);if(!data||!data.pl
  return {...p,goal:m.goal,sets:m.sets,kg:m.kg,hint:String(m.hint)}
  })
  }}catch{blocked=true;data={plans:[[],[],[]],logs:[],checks:[]};$('#err').textContent='Storage unavailable. Logging disabled.'}
+const freshFrom='2027-01-03',old=x=>x.date<freshFrom,hasOld=()=>data.logs.some(old)||data.checks.some(old)||!!data.session&&old(data.session);
 data.plans=program;let day=data.session?.date===date()?data.session.day:((data.logs.at(-1)?.day??2)+1)%3,idx=0,rpe=null,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0,phase=0,last=0,busy=0;
 function save(){
  if(blocked)throw Error('Storage unavailable.');
@@ -215,6 +245,24 @@ function canRecoverLegacyStop(){
  const checks=data.checks.filter(x=>x.date===s.date&&x.day===s.day&&x.at>=s.at);
  const pause=checks.findLastIndex(x=>x.note==='Paused');
  return pause>=0&&checks.slice(pause+1).some(x=>x.note==='No symptoms')&&checks.at(-1)?.note==='No symptoms';
+}
+// Fresh start: records before freshFrom are moved to a backup on this phone and no longer
+// count or sync. lastStart stays, so the 48-hour rest rule still applies. Waits for a running
+// session to end, and holds the same lock as logging and syncing so no save is overwritten.
+async function freshStart(){
+ if(blocked||syncing||active()||!hasOld())return;
+ syncing=true;
+ const move=()=>{
+ if(localStorage.getItem(key)!==raw)return location.reload();
+ const s=data.session,backup=key+'_before_'+freshFrom+'_'+Date.now();
+ localStorage.setItem(backup,raw);if(localStorage.getItem(backup)!==raw)throw Error();
+ const next={...data,plans:[[],[],[]],logs:data.logs.filter(x=>!old(x)),checks:data.checks.filter(x=>!old(x)),session:s&&!old(s)?s:null,lastStart:data.lastStart??s?.at??data.logs.at(-1)?.at};
+ const text=JSON.stringify(next);localStorage.setItem(key,text);raw=text;data=next;data.plans=program;
+ if(!session()){day=((data.logs.at(-1)?.day??2)+1)%3;idx=0}
+ };
+ try{if(navigator.locks)await navigator.locks.request(key,move);else move()}
+ catch{blocked=true;$('#err').textContent='Fresh start could not save a backup. Nothing was removed. Logging disabled.'}
+ finally{syncing=false;renderedDate=date();draw()}
 }
 function cooldown(){
  if(!live()||session().cool)return;
@@ -300,13 +348,13 @@ function draw(){
  let card='';
  if(f==='warm'||f==='cool'){
  const warm=f==='warm';
- card=`<section class=enter><div class=stage><svg viewBox="0 0 360 225"><circle cx="180" cy="112" r="86" stroke="#213e66" stroke-width="10" fill="none"/><circle cx="180" cy="112" r="86" stroke="#58ceff" stroke-width="10" fill="none" stroke-dasharray="480 61" stroke-linecap="round" transform="rotate(-90 180 112)"/><text id="count" x="180" y="128" text-anchor="middle" fill="white" font-size="46" font-weight="700">${clock(remaining())}</text></svg></div><div class=pad><h1>${warm?'Warm up':'Cool down'}</h1><p>Easy cycling · ${warm?6:finishMins(day)} minutes. Keep it comfortable. Use the bike display to confirm your time.</p>${warm?btn('warm','Ready to lift →','primary'):btn('finish','Finish workout ✓','primary')}</div></section>`
+ card=`<section class=enter><div class=stage><svg viewBox="0 0 360 225"><circle cx="180" cy="112" r="86" stroke="#213e66" stroke-width="10" fill="none"/><circle cx="180" cy="112" r="86" stroke="#58ceff" stroke-width="10" fill="none" stroke-dasharray="480 61" stroke-linecap="round" transform="rotate(-90 180 112)"/><text id="count" x="180" y="128" text-anchor="middle" fill="white" font-size="46" font-weight="700">${clock(remaining())}</text></svg></div><div class=pad><h1>${warm?'Warm up':'Cool down'}</h1><p>Easy cycling · ${warm?6:finishMins(day)} minutes. Keep it comfortable. Use the bike display to confirm your time.</p>${!warm&&session().cool-session().at>=3180000?'<p class=success>Lifting ends at 53 min to keep the session within 59. Your logged sets are saved.</p>':''}${warm?btn('warm','Ready to lift →','primary'):btn('finish','Finish workout ✓','primary')}</div></section>`
  }else{
  let controls=btn('ready','Start session','primary');
  if(f==='other')controls=btn('day'+session().day,'View today’s Day '+'ABC'[session().day],'primary');
  if(f==='end')controls='<p class=success>'+(session().stop?'Stopped for today':session().end?(data.checks.some(x=>x.date===date()&&x.complete)?'Workout saved · ':'Partial session · ')+''+clock(Math.floor((session().end-session().at)/1000)):'Time limit reached')+'</p>'+(canClose()?btn('saveEnd','Save workout at 59 min ✓','primary'):canRecoverLegacyStop()?btn('recover','Undo accidental stop','primary')+btn('history','Review workout','list'):btn('history','Review workout','primary'));
  if(f==='lift')controls=done?btn(nextIndex()<0?'cool':'next',nextIndex()<0?'Cool down →':'Next exercise →','primary')+(nextIndex()>=0?btn('cool','Cool down'):''):`
- <div class=grid>${p.inc?step('kg',p.each?'kg each':'kg',l?.kg??p.kg):'<div><label>Added kg</label><div class=step style="height:54px;justify-content:center">Bodyweight<input hidden id=kg type=number value=0></div></div>'}${step('reps',p.unit,l?.reps??p.goal)}</div>
+ <div class=grid>${p.inc?step('kg',p.each?'kg in each hand':p.id==='SR1-A1'?'Actual kg total':'Actual kg',l?.kg??p.kg):'<div><label>Added kg</label><div class=step style="height:54px;justify-content:center">Bodyweight<input hidden id=kg type=number value=0></div></div>'}${step('reps',p.unit,l?.reps??p.goal)}</div>
  <div class="row bottom">${btn('effort','Effort (RPE)')}<small id=restlabel>${p.rest}s rest</small></div>
  <div id=rpes><div class=group>${Array.from({length:10},(_,i)=>btn('r'+(i+1),i+1,'')).join('')}</div></div>
  ${btn('log','Good · Log set ✓','primary')}
@@ -314,7 +362,7 @@ function draw(){
  card=`<section class=enter><div class=stage>${art()}<span class=tag>${done?'Complete':'Set '+(n+1)+' of '+p.sets}</span>${btn('motion',paused?'▶':'Ⅱ','')}</div>
  <div class=pad><div class=row><h1>${esc(p.name)}</h1>${btn('pick',(idx+1)+'/'+plans().length+' ▾','')}</div>
  <p style="margin-top:8px">${esc(p.cue)}</p><div class=dots>${Array.from({length:p.sets},(_,i)=>'<i class="'+(i<n?'filled':i===n?'current':'')+'"></i>').join('')}</div>
- <small>${p.optional?'Optional · ':''}${p.goal} ${p.unit} · ${p.rest}s rest · ${esc(p.hint)}</small>${controls}</div></section>`
+ <small>${p.optional?'Optional · ':''}${p.goal} ${p.unit} · ${p.rest}s rest · ${esc(p.hint)}</small>${!done&&(f==='lift'||f==='preview')?advicePanel(p,l,effort()):''}${controls}</div></section>`
  }
  ui.innerHTML=`<div class="row banner"><span class=tag>Strength Rebuild · W${week()} · ${'ABC'[day]}</span>${btn('plan','Plan')}</div>
  ${card}<div id=timer hidden></div><div class=row><small>${logs().length} sets · ${num(logs().reduce((t,x)=>t+x.kg*x.reps,0))} kg volume</small>${f==='lift'&&lastLog&&!lastLog.attempt&&!lastLog.sent?btn('undo','↶ Undo last set'):''}</div>
@@ -337,7 +385,7 @@ function tick(){
  const cd=$('#count');if(cd)cd.textContent=clock(remaining());if(!t.hidden&&t.querySelector('#status')){t.querySelector('#status').textContent=sec>0&&!label?'Rest '+clock(sec):elapsed()>=3000?'Cool down soon':'Session';t.querySelector('#duration').textContent=clock(elapsed());return}
  t.hidden=false;t.innerHTML=`<div class="timer row"><span id=status>${sec>0&&!label?'Rest '+clock(sec):elapsed()>=3000?'Cool down soon':'Session'}</span>${'<b id=duration>'+clock(elapsed())+'</b>' }</div>`
 }
-setInterval(tick,1000);
+setInterval(()=>{tick();freshStart()},1000);
 function modal(title,body){dlg.innerHTML=`<div class=row><h2>${title}</h2>${btn('close','✕','')}</div>${body}`;if(!dlg.open)dlg.showModal()}
 function safeRaw(){try{return localStorage.getItem(key)}catch{return raw}}
 function history(){
@@ -345,7 +393,7 @@ function history(){
  const completed=data.checks.filter(c=>c.complete).length;
  const recent=data.logs.filter(x=>Date.now()-x.at<604800000);
  const avg=recent.length?num(recent.reduce((sum,l)=>sum+l.rpe,0)/recent.length):'—';
- modal('Strength history',`<p class=success>${completed} / 18 sessions · ${recent.length} sets in 7 days · RPE ${avg}</p><p>On this device · ${data.logs.length} sets · ${num(data.logs.reduce((s,l)=>s+l.kg*l.reps,0))} kg</p><p class=tiny>Volume follows the Sheet convention of entered kg × reps. Dumbbells use kg per hand. Check-ins and bike times stay here.</p>`+
+ modal('Strength history',`<p class=success>${completed} / 18 sessions · ${recent.length} sets in 7 days · RPE ${avg}</p><p>On this device · ${data.logs.length} sets · ${num(data.logs.reduce((s,l)=>s+l.kg*l.reps,0))} kg</p><p class=tiny>Volume follows the Sheet convention of entered kg × reps. Dumbbells use kg per hand. Check-ins and bike times stay here. Counting from 3 Jan 2027. Earlier records are kept as a backup.</p>`+
  (ls.map(l=>`<div class=tile><small>${esc(l.date)} · Day ${'ABC'[l.day]}</small><h2>${esc(l.name)}</h2><p>${l.note?esc(l.note):Number(l.kg)+' kg'+(l.each?' each':'')+' × '+Number(l.reps)+' '+esc(l.unit)+' · RPE '+Number(l.rpe)+' · '+esc(l.joint)+' · '+(l.sent?'Verified':'Local')}</p></div>`).join('')||'<p>No Strength Rebuild entries yet.</p>'))
 }
 function record(note,name='Check-in'){data.checks.push({date:date(),day:session()?.day??day,at:Date.now(),name,note})}
@@ -368,7 +416,7 @@ function action(e){
  if(a.startsWith('day')){const d=+a.at(-1);return choose(d,d===session()?.day?Math.max(0,session().moves.findIndex(m=>data.logs.filter(l=>l.date===date()&&l.id===m.id).length<m.sets)):0)}
  if(a==='history')return history();
  if(a==='motion'){paused=!paused;b.textContent=paused?'▶':'Ⅱ';b.setAttribute('aria-label',paused?'Play animation':'Pause animation');cancelAnimationFrame(frame);last=performance.now();animate(last);return}
- if(a==='pick'||a==='plan')return modal('Day '+'ABC'[day]+' · '+['Monday','Wednesday','Friday'][day],`<p>Week ${week()} of 6 · 45–55 min · Cycle 6 min first. Start light. Reserve ${finishMins(day)} min for cycling at the end.</p>${plans().map((x,i)=>btn('use'+i,(count(x)>=x.sets?'✓ ':'')+x.name+(x.optional?' · Optional':'')+'<small>'+x.sets+' × '+x.goal+' '+x.unit+' · '+x.rest+'s rest</small>','list')).join('')}<p>Skip optional work if short on time. Change one variable at a time after 48 hours without symptoms. If sensitive, stop and ease back next time. Review after week 6.</p>`)
+ if(a==='pick'||a==='plan')return modal('Day '+'ABC'[day]+' · '+['Monday','Wednesday','Friday'][day],`<p>Week ${week()} of 6 · 45–55 min · Cycle 6 min first. Start light. Reserve ${finishMins(day)} min for cycling at the end.</p>${plans().map((x,i)=>btn('use'+i,(count(x)>=x.sets?'✓ ':'')+x.name+(x.optional?' · Optional':'')+'<small>'+x.sets+' × '+x.goal+' '+x.unit+' · '+x.rest+'s rest · '+esc(loadAdvice(x,null,effort()).value)+'</small>','list')).join('')}<p>Skip optional work if short on time. Change one variable at a time after 48 hours without symptoms. If sensitive, stop and ease back next time. Review after week 6.</p>`)
  if(a.startsWith('use'))return choose(day,+a.slice(3));
  if(a==='next')return choose(day,Math.max(0,nextIndex()));
  if(a==='effort'){$('#rpes').hidden=!$('#rpes').hidden;return}
@@ -424,7 +472,10 @@ function action(e){
  payload(l);data.logs.push(l);
  if(a==='sensitive')return stop('sensitive');
  const hard=rpe>effort();
- save();draw();if(hard)modal('Above target','<p>Set saved. Reduce the next load or stop for today. Avoid training to failure.</p>'+btn('effortStop','Stop session','list danger'))
+ save();draw();if(hard){
+ const next=loadAdvice(p,l,effort());
+ modal('Above target','<p>Set saved. Target RPE '+effort()+' or lower. '+(p.inc?'If another set is planned, use '+esc(next.value)+' or less.':'Ease back or stop.')+' Avoid training to failure. Stop for any symptoms.</p>'+btn('effortStop','Stop session','list danger'))
+ }
  }
 }
 document.addEventListener('click',e=>{
@@ -440,5 +491,5 @@ document.addEventListener('click',e=>{
  }else guarded()
 });
 let renderedDate=date();setInterval(()=>{if(!syncing&&renderedDate!==date()){renderedDate=date();dlg.close();draw()}},1000);
-window.addEventListener('storage',e=>{if(e.key===key||!e.key){if(syncing){blocked=true;$('#err').textContent='Storage changed. Reload before continuing.'}else location.reload()}});draw();
+window.addEventListener('storage',e=>{if(e.key===key||!e.key){if(syncing){blocked=true;$('#err').textContent='Storage changed. Reload before continuing.'}else location.reload()}});freshStart();draw();
 </script></html>
