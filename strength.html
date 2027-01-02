@@ -202,6 +202,18 @@ const session=()=>data.session?.date===date()?data.session:null,
  count=p=>logs().filter(l=>l.id===p.id).length,
  nextIndex=()=>plans().findIndex(p=>count(p)<p.sets),
  canClose=()=>!blocked&&session()?.day===day&&!session().stop&&!session().end&&elapsed()>=3540;
+// Old versions used the same stop flag for timer taps and symptoms. Only allow a
+// one-time, explicit recovery of an already stopped, warmed, all-Good session
+// after a new no-symptoms check-in; new safety stops always carry a reason.
+function canRecoverLegacyStop(){
+ const s=session(),t=elapsed();
+ if(blocked||syncing||!s||s.day!==day||s.stop!==true||s.stopReason||s.recoveredAt||s.end||!s.warmed||s.cool||t<0||t>=3180)return false;
+ const l=logs();
+ if(!l.length||l.some(x=>x.joint!=='Good'))return false;
+ const checks=data.checks.filter(x=>x.date===s.date&&x.day===s.day&&x.at>=s.at);
+ const pause=checks.findLastIndex(x=>x.note==='Paused');
+ return pause>=0&&checks.slice(pause+1).some(x=>x.note==='No symptoms')&&checks.at(-1)?.note==='No symptoms';
+}
 function cooldown(){
  if(!live()||session().cool)return;
  session().cool=Date.now();save();dlg.close();draw()
@@ -290,7 +302,7 @@ function draw(){
  }else{
  let controls=btn('ready','Start session','primary');
  if(f==='other')controls=btn('day'+session().day,'View today’s Day '+'ABC'[session().day],'primary');
- if(f==='end')controls='<p class=success>'+(session().stop?'Stopped for today':session().end?(data.checks.some(x=>x.date===date()&&x.complete)?'Workout saved · ':'Partial session · ')+''+clock(Math.floor((session().end-session().at)/1000)):'Time limit reached')+'</p>'+(canClose()?btn('saveEnd','Save workout at 59 min ✓','primary'):btn('history','Review workout','primary'));
+ if(f==='end')controls='<p class=success>'+(session().stop?'Stopped for today':session().end?(data.checks.some(x=>x.date===date()&&x.complete)?'Workout saved · ':'Partial session · ')+''+clock(Math.floor((session().end-session().at)/1000)):'Time limit reached')+'</p>'+(canClose()?btn('saveEnd','Save workout at 59 min ✓','primary'):canRecoverLegacyStop()?btn('recover','Undo accidental stop','primary')+btn('history','Review workout','list'):btn('history','Review workout','primary'));
  if(f==='lift')controls=done?btn(nextIndex()<0?'cool':'next',nextIndex()<0?'Cool down →':'Next exercise →','primary')+(nextIndex()>=0?btn('cool','Cool down'):''):`
  <div class=grid>${p.inc?step('kg',p.each?'kg each':'kg',l?.kg??p.kg):'<div><label>Added kg</label><div class=step style="height:54px;justify-content:center">Bodyweight<input hidden id=kg type=number value=0></div></div>'}${step('reps',p.unit,l?.reps??p.goal)}</div>
  <div class="row bottom">${btn('effort','Effort (RPE)')}<small id=restlabel>${p.rest}s rest</small></div>
@@ -321,7 +333,7 @@ function tick(){
  const label=$('#restlabel');if(label){label.textContent=sec>0?'Rest '+clock(sec):l?'Rest complete':current().rest+'s rest';label.classList.toggle('success',sec>0)}
  
  const cd=$('#count');if(cd)cd.textContent=clock(remaining());if(!t.hidden&&t.querySelector('#status')){t.querySelector('#status').textContent=sec>0&&!label?'Rest '+clock(sec):elapsed()>=3000?'Cool down soon':'Session';t.querySelector('#duration').textContent=clock(elapsed());return}
- t.hidden=false;t.innerHTML=`<div class="timer row"><span id=status>${sec>0&&!label?'Rest '+clock(sec):elapsed()>=3000?'Cool down soon':'Session'}</span>${'<b id=duration>'+clock(elapsed())+'</b>'+btn('pause','Stop','')}</div>`
+ t.hidden=false;t.innerHTML=`<div class="timer row"><span id=status>${sec>0&&!label?'Rest '+clock(sec):elapsed()>=3000?'Cool down soon':'Session'}</span>${'<b id=duration>'+clock(elapsed())+'</b>' }</div>`
 }
 setInterval(tick,1000);
 function modal(title,body){dlg.innerHTML=`<div class=row><h2>${title}</h2>${btn('close','✕','')}</div>${body}`;if(!dlg.open)dlg.showModal()}
@@ -335,10 +347,10 @@ function history(){
  (ls.map(l=>`<div class=tile><small>${esc(l.date)} · Day ${'ABC'[l.day]}</small><h2>${esc(l.name)}</h2><p>${l.note?esc(l.note):Number(l.kg)+' kg'+(l.each?' each':'')+' × '+Number(l.reps)+' '+esc(l.unit)+' · RPE '+Number(l.rpe)+' · '+esc(l.joint)+' · '+(l.sent?'Verified':'Local')}</p></div>`).join('')||'<p>No Strength Rebuild entries yet.</p>'))
 }
 function record(note,name='Check-in'){data.checks.push({date:date(),day:session()?.day??day,at:Date.now(),name,note})}
-function stop(){
+function stop(reason){
  data.lastStart=Date.now();
  if(!session())data.session={day,date:date(),at:Date.now(),week:week(),moves:targets(day)};
- record('Paused');data.session.stop=true;renderedDate=date();save();draw();
+ record('Paused');data.session.stop=true;data.session.stopReason=reason;renderedDate=date();save();draw();
  modal('Session stopped','<p>Rest today. Seek prompt assessment for pain down a leg, weakness, walking changes or knee locking. Seek emergency care for new bladder or bowel changes or numbness around the groin.</p>'+btn('close','Done','primary'))
 }
 function action(e){
@@ -365,8 +377,22 @@ function action(e){
  if(a==='ready'&&data.lastStart&&Date.now()-data.lastStart<172800000)return modal('Recovery day','<p>Leave 48 hours between starts. Next opening '+esc(new Date(data.lastStart+172800000).toLocaleString())+'</p>');
  return modal('How do you feel?',`<p>Any pain, leg symptoms, swelling, catching or difficulty walking since your last session?</p>${btn('hold','Yes or unsure · Pause','list danger')}${btn(a==='ready'?'start':'well',a==='ready'?'No symptoms · Start timer':'No symptoms · Save','primary')}`)
  }
- if(a==='hold'||a==='pause'){dlg.close();return stop()}
- if(a==='well'){record('No symptoms');save();return dlg.close()}
+ if(a==='pause'){
+  if(!live())return;
+  return modal('Stop for symptoms?',`<p>Stop immediately if you have pain, leg symptoms, swelling, catching or difficulty walking. If you tapped by mistake and have no symptoms, close this message.</p>${btn('stopPain','Yes or unsure · Stop session','list danger')}${btn('close','Cancel accidental tap','primary')}`)
+ }
+ if(a==='hold'||a==='stopPain'){dlg.close();return stop('symptoms')}
+ if(a==='effortStop'){dlg.close();return stop('effort')}
+ if(a==='well'){record('No symptoms');save();dlg.close();return draw()}
+ if(a==='recover'){
+  if(!canRecoverLegacyStop())return draw();
+  return modal('Undo accidental stop?',`<p>Use only if the earlier stop was an accidental tap and you had no symptoms during or since the session. The original timer and sets will be kept. Keep effort at RPE ${effort()} or below; reduce load if needed. If you are unsure, stay stopped.</p>${btn('recoverConfirm','Accidental tap · No symptoms · Resume','primary')}${btn('close','Stay stopped','list')}`)
+ }
+ if(a==='recoverConfirm'){
+  if(!canRecoverLegacyStop()){dlg.close();return draw()}
+  const s=session();s.stop=false;s.recoveredAt=Date.now();s.stopReason='legacy-accidental';
+  record('Accidental stop undone · No symptoms');save();idx=Math.max(0,nextIndex());dlg.close();return draw()
+ }
  if(a==='start'&&!session()&&(!data.lastStart||Date.now()-data.lastStart>=172800000)){
  data.lastStart=Date.now();data.session={date:date(),day,week:week(),moves:targets(day),at:data.lastStart};
  record('No symptoms');save();dlg.close();return draw()
@@ -394,9 +420,9 @@ function action(e){
  const prior=data.logs.findLast(x=>x.id===p.id&&x.date<date());
  if(prior&&l.kg>prior.kg)l.goal=p.reps;
  payload(l);data.logs.push(l);
- if(a==='sensitive')return stop();
+ if(a==='sensitive')return stop('sensitive');
  const hard=rpe>effort();
- save();draw();if(hard)modal('Above target','<p>Set saved. Reduce the next load or stop for today. Avoid training to failure.</p>'+btn('pause','Stop session','list danger'))
+ save();draw();if(hard)modal('Above target','<p>Set saved. Reduce the next load or stop for today. Avoid training to failure.</p>'+btn('effortStop','Stop session','list danger'))
  }
 }
 document.addEventListener('click',e=>{
@@ -404,10 +430,10 @@ document.addEventListener('click',e=>{
  if(!a)return;
  const guarded=()=>{try{
  if(e.target.isConnected===false)return;
- if(blocked&&['warm','cool','finish','saveEnd','sensitive','start','hold','well','pause','log','undo','sync','retry'].includes(a))return modal('Storage unavailable','<p>Stop training. Reload with storage enabled before logging.</p>');
+ if(blocked&&['warm','cool','finish','saveEnd','sensitive','start','hold','well','stopPain','effortStop','recoverConfirm','log','undo','sync','retry'].includes(a))return modal('Storage unavailable','<p>Stop training. Reload with storage enabled before logging.</p>');
  return action(e)
  }catch(err){draw();modal('Action paused','<p>'+esc(err.message)+'</p>')}};
- if(navigator.locks&&!syncing&&['warm','cool','finish','saveEnd','sensitive','start','hold','well','pause','log','undo'].includes(a)){
+ if(navigator.locks&&!syncing&&['warm','cool','finish','saveEnd','sensitive','start','hold','well','stopPain','effortStop','recoverConfirm','log','undo'].includes(a)){
  navigator.locks.request(key,{ifAvailable:true},lock=>{if(lock)guarded();else modal('Tracker busy','<p>Stop exercising and wait for the other tab to finish syncing.</p>')})
  }else guarded()
 });
